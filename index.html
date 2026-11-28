@@ -101,6 +101,7 @@ nav button.on{color:var(--gt);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 .cmp td,.cmp th{text-align:left}.cmp2{font-size:13px;width:100%;table-layout:fixed}.cmp2 td{vertical-align:top;border:1px solid var(--line);padding:4px 6px;word-break:break-all}.cmp2 th{background:var(--g2);padding:4px}
 .dsec{border:2px solid var(--g);border-radius:12px;margin:16px 0;overflow:hidden;background:#fff}.dsec h3{margin:0;padding:10px 14px;background:var(--g);color:#fff;font-size:16px}.dsec .dbody{padding:12px 14px}
 .dsec.sh{border-color:#8a5a00}.dsec.sh h3{background:#8a5a00}
+.homefoot{text-align:center;font-size:14px;margin:24px 0 8px;color:var(--mut)}.homefoot a{color:var(--g)}
 .btnlink{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--g);text-decoration:none;background:#fff}
 .wbtn{display:block;margin-top:8px;background:#fff;color:var(--warn);border-color:#e3b46a}
 .okmsg{background:var(--g2);border:1px solid #9fcdbd;color:#00513e;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
@@ -691,10 +692,11 @@ const addBtns=inPl=>`<div class="row">${Object.keys(RT).filter(k=>!RT[k].small).
 function vHome(){
   const recs=sortedRecs().slice(0,8);
   const due=recOff('check')?[]:maintDue();
-  return backupWarn()+(due.length?`<div class="warn">点検の時期です：${due.map(([m,i])=>esc(m.name)+'（'+fmtMD(i.next)+'）').join('、')}</div>`:'')+`<h2>記録する</h2>`+addBtns()
+  return (live('fields').length?'':`<div class="okmsg">はじめての方は、<a href="tsukaikata.html">使い方</a>の「最初の準備」から始めてください。いつも使う端末では、ホーム画面に追加してください。</div>`)+backupWarn()+(due.length?`<div class="warn">点検の時期です：${due.map(([m,i])=>esc(m.name)+'（'+fmtMD(i.next)+'）').join('、')}</div>`:'')+`<h2>記録する</h2>`+addBtns()
     +(live('plantings').length?'':'<div class="warn">最初に「台帳」で圃場・品目・作付を登録してください。農薬・肥料・作業者は、記録の入力中に追加できます。</div>')
     +(()=>{const fc=homeForecast();return fc.length?`<h2>作業の目安</h2><p class="mut">前年の記録から、この先2週間の作業の目安です。</p>`+fc.map(([x,p])=>fcRow(x,p,true)).join(''):''})()
-    +`<h2>最近の記録</h2>`+(recs.length?recs.map(r=>recItem(r,true)).join(''):'<p class="mut">記録はまだありません。</p>');
+    +`<h2>最近の記録</h2>`+(recs.length?recs.map(r=>recItem(r,true)).join(''):'<p class="mut">記録はまだありません。</p>')
+    +`<p class="homefoot"><a href="tsukaikata.html">使い方</a>｜<a href="privacy.html">プライバシーポリシー・利用条件</a></p>`;
 }
 function vRecords(){
   let recs=sortedRecs();if(sub.type)recs=recs.filter(r=>r.type===sub.type);if(sub.planting)recs=recs.filter(r=>r.plantingId===sub.planting);
@@ -781,7 +783,7 @@ function vSettings(){const off=db.meta.off||{};
     ${[['stockP','農薬の在庫'],['stockF','肥料等の在庫']].map(([k,l])=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${l}</label>`).join('')}
     <h3>バージョン情報</h3><div class="card"><table><tr><th>アプリ</th><td>栽培ノート</td></tr><tr><th>版</th><td>${APP_VER}</td></tr>
     <tr><th>農薬の登録情報</th><td>${esc(famicMetaText())}</td></tr></table></div>
-    <a href="privacy.html" class="btnlink" target="_blank" rel="noopener">プライバシーポリシー・利用条件</a>`;
+    <a href="tsukaikata.html" class="btnlink" style="margin-bottom:8px">使い方</a><a href="privacy.html" class="btnlink">プライバシーポリシー・利用条件</a>`;
 }
 function render(){
   $('#app').innerHTML=({home:vHome,records:vRecords,plantings:vPlantings,master:vMaster,data:vData,report:vReport,settings:vSettings}[view])();

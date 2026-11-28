@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>使い方：栽培ノート｜産直・GAPの道具箱｜soranoiro.net</title>
+<meta name="theme-color" content="#006e54">
+<style>
+:root{--g:#006e54;--g2:#e2f0eb;--ink:#1f2a22;--mut:#5d675d;--line:#d9e0d9;--warn:#8a5a00;--warnbg:#fff4d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI","Noto Sans JP",Meiryo,sans-serif;color:var(--ink);background:#f6f8f5;line-height:1.8;font-size:16px}
+header{background:var(--g);color:#fff;padding:12px 16px}
+header .in{max-width:780px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;justify-content:space-between}
+header b{font-size:18px}header a{color:#fff;font-size:14px}
+main{max-width:780px;margin:0 auto;padding:8px 16px 48px}
+h1{font-size:23px;color:var(--g);margin:20px 0 4px}
+.lead{color:var(--mut);margin:0 0 14px}
+nav.toc{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;font-size:15px}
+nav.toc ol{margin:4px 0;padding-left:1.4em;columns:2;column-gap:28px}
+@media(max-width:560px){nav.toc ol{columns:1}}
+h2{font-size:19px;color:var(--g);border-bottom:2px solid var(--g2);padding-bottom:4px;margin:34px 0 10px;scroll-margin-top:12px}
+h3{font-size:16px;margin:18px 0 4px}
+p,li{margin:6px 0}ul,ol{padding-left:1.3em}
+.box{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:10px 0}
+.warn{background:var(--warnbg);border:1px solid #e9c97a;border-radius:12px;padding:10px 16px;margin:10px 0}
+.btnname{display:inline-block;border:1px solid var(--g);color:var(--g);border-radius:6px;padding:0 6px;font-size:14px;line-height:1.6;background:#fff;white-space:nowrap}
+.mut{color:var(--mut);font-size:14px}
+.fnote{font-size:13px;color:var(--mut)}
+.top{display:inline-block;margin-top:20px;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14.5px;background:#fff}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--g2);white-space:nowrap}
+</style>
+</head>
+<body>
+<header><div class="in"><b>栽培ノート　使い方</b><span><a href="./">アプリを開く</a>　<a href="https://gap.soranoiro.net/">産直・GAPの道具箱へ</a></span></div></header>
+<main>
+<h1 id="top">栽培ノートの使い方</h1>
+<p class="lead">青果・米の生産者が、作業のつど1回入力するだけで、GAPの各規範が求める記録を残せるアプリです。</p>
+
+<nav class="toc"><b>目次</b><ol>
+<li><a href="#s1">できること</a></li>
+<li><a href="#s2">はじめに（開き方・ホーム画面への追加）</a></li>
+<li><a href="#s3">最初の準備（設定と台帳）</a></li>
+<li><a href="#s4">日々の記録</a></li>
+<li><a href="#s5">農薬使用の記録と確認</a></li>
+<li><a href="#s6">収穫・出荷・乾燥調製（米）</a></li>
+<li><a href="#s7">資材の在庫</a></li>
+<li><a href="#s8">作付の画面（作業の目安・前年比較）</a></li>
+<li><a href="#s9">帳票の出力（Excel・印刷・PDF）</a></li>
+<li><a href="#s10">バックアップ</a></li>
+<li><a href="#s11">Googleドライブで共有（任意）</a></li>
+<li><a href="#s12">困ったとき・注意</a></li>
+</ol></nav>
+
+<h2 id="s1">1. できること</h2>
+<ul>
+<li>作業・収穫・農薬使用・施肥などを、ボタンを押して選ぶだけで記録できます。写真も付けられます。</li>
+<li>生協版適正農業規範、JGAP、GH評価制度、国際水準GAPガイドラインが求める記録を、まとめて残せます。</li>
+<li>農薬は、FAMICの登録情報と照合し、使用回数や収穫できる日を確認できます。</li>
+<li>規範に合わせた帳票を、Excel・印刷・PDFで出せます。</li>
+<li>前年の記録と比べて、今年の作業の目安を表示します。</li>
+<li>記録はお使いの端末の中だけに保存され、外部には送られません。電波がない畑でも使えます。</li>
+</ul>
+
+<h2 id="s2">2. はじめに（開き方・ホーム画面への追加）</h2>
+<p>スマートフォンやパソコンのブラウザで <b>https://note.soranoiro.net/</b> を開きます。インストールは不要です。</p>
+<p>いつも使う端末では、<b>ホーム画面に追加</b>してください。アイコンから開けるようになり、記録も消えにくくなります。</p>
+<table>
+<tr><th>Android（Chrome）</th><td>右上の「︙」→「ホーム画面に追加」（または「アプリをインストール」）</td></tr>
+<tr><th>iPhone（Safari）</th><td>下の共有ボタン（□に↑）→「ホーム画面に追加」</td></tr>
+<tr><th>パソコン（Chrome・Edge）</th><td>アドレス欄の右のインストールのアイコン、またはメニューの「アプリをインストール」</td></tr>
+</table>
+<div class="warn"><b>iPhoneの方へ</b>　Safariで開いたまま使うと、しばらく開かなかったときに、記録が消されることがあります。必ずホーム画面に追加し、そのアイコンから開いてください。</div>
+<p class="mut">記録は端末ごとに保存されます。同じ記録をスマホとパソコンで使うときは、<a href="#s10">バックアップ</a>や<a href="#s11">Googleドライブ</a>でデータを受け渡します。</p>
+
+<h2 id="s3">3. 最初の準備（設定と台帳）</h2>
+<h3>設定</h3>
+<p>画面右上の <span class="btnname">⚙ 設定</span> で、農場名を入れます。使わない記録（出荷、乾燥調製、点検・清掃）や在庫は、オフにするとボタンが表示されなくなります。</p>
+<h3>台帳</h3>
+<p>下のメニューの <span class="btnname">台帳</span> で、次のものを登録します。あとから足すこともできます。</p>
+<ol>
+<li><b>圃場</b>：名前、所在地（地番・施設番号など）、面積など</li>
+<li><b>品目</b>：トマト、米など。品種もここで登録します。</li>
+<li><b>作付</b>：どの圃場で、どの品目を、いつ（作期）作るか。記録は作付ごとにまとまります。</li>
+<li><b>農薬</b>：<span class="btnname">登録情報から探す</span> で名前を入れて選ぶと、登録内容と照合されます（✔が付きます）。</li>
+<li><b>肥料等</b>、<b>機械・設備</b>、<b>作業者</b>、<b>出荷先</b>：必要なものを登録します。</li>
+</ol>
+<p class="mut">よく使う作業（耕起、かん水、誘引など）は、最初から用意されています。作業の台帳で足したり直したりできます。</p>
+
+<h2 id="s4">4. 日々の記録</h2>
+<ol>
+<li>ホームの <span class="btnname">作業</span> <span class="btnname">収穫</span> <span class="btnname">農薬使用</span> <span class="btnname">施肥</span> のどれかを押します。出荷・乾燥調製（米）・点検・清掃は、その下の小さいボタンです。</li>
+<li>作付（圃場｜品目）を選びます。複数選ぶと、まとめて記録できます。使った量は面積に応じて分けられます。</li>
+<li>内容を選んだり入れたりして、<span class="btnname">記録する</span> を押します。色の付いた欄は必ず入れる項目です。</li>
+</ol>
+<ul>
+<li><b>播種・定植</b>：<span class="btnname">作業</span> で作業を「播種」または「定植」にすると、種苗の入手先やロットなどの欄が出ます。</li>
+<li><b>育苗期</b>：定植日より前の記録は自動で「育苗期」になり、育苗の場所を書く欄が出ます。</li>
+<li><b>写真</b>：<span class="btnname">撮影する</span> または <span class="btnname">写真を選ぶ</span> で付けます。写真はこの端末だけに保存されます。</li>
+<li><b>直す・消す</b>：下のメニューの <span class="btnname">一覧</span> から記録を押すと、直したり、複製したり、削除したりできます。</li>
+</ul>
+
+<h2 id="s5">5. 農薬使用の記録と確認</h2>
+<p>農薬と作付を選ぶと、登録情報と照らして次のことを表示します。</p>
+<ul>
+<li>その作物に使える登録があるか、希釈倍数が範囲内か</li>
+<li>この農薬の使用回数と、有効成分ごとの総使用回数（登録の記載のまま表示）</li>
+<li>使用時期の基準から計算した、<b>収穫できる日</b></li>
+</ul>
+<p>同じ農薬でも使い方（散布、土壌かん注など）で基準が違うときは、<span class="btnname">登録の使い方</span> を選ぶと、回数の上限まで判定します。</p>
+<p>作物名が改訂前の作物群名（「あぶらな科野菜」など）で登録されている場合は、自動では判定せず「要確認」と表示します。ラベルの記載と、登録を持つメーカーに確認してください。</p>
+<div class="warn">表示は記録の助けです。実際に使う前に、必ず製品ラベルで登録内容を確かめてください。</div>
+
+<h2 id="s6">6. 収穫・出荷・乾燥調製（米）</h2>
+<ul>
+<li><b>収穫</b>：量を記録すると、収穫ロット（日付と圃場から作る番号）が付きます。</li>
+<li><b>出荷</b>：収穫ロットを選んで、出荷先・数量・規格を記録します。前回の出荷先が最初から入ります。</li>
+<li><b>乾燥調製（米）</b>：品目に米があるときに表示されます。収穫ロットを選び、仕上がり水分、数量、等級、保管場所、用途区分を記録します。</li>
+</ul>
+
+<h2 id="s7">7. 資材の在庫</h2>
+<p><span class="btnname">台帳</span> の <span class="btnname">農薬の在庫</span> <span class="btnname">肥料等の在庫</span> で、入庫（購入）と棚卸を記録します。農薬使用・施肥の記録で使った量は、自動で在庫から引かれます。</p>
+
+<h2 id="s8">8. 作付の画面（作業の目安・前年比較）</h2>
+<p>下のメニューの <span class="btnname">作付</span> で、作付ごとの記録をまとめて見られます。</p>
+<ul>
+<li><b>作業の目安</b>：前年の同じ作付の記録をもとに、今年まだ記録していない作業の目安日を出します（定植日などを基準にずらします）。<span class="btnname">記録する</span> で、前年の内容が入った入力画面が開きます。ホームにも、この先2週間の目安が出ます。</li>
+<li><b>前年との比較</b>：定植日、収穫開始、収穫量、農薬・施肥の回数などを2年並べます。</li>
+<li><b>今年の作付を作る</b>：前年の作付の画面から、同じ圃場・品目で今年の作付を作れます。</li>
+<li>作付が終わったら、台帳の作付で「終了」にしてください。記録の画面に表示されなくなります。</li>
+</ul>
+
+<h2 id="s9">9. 帳票の出力（Excel・印刷・PDF）</h2>
+<p><span class="btnname">データ</span> → <span class="btnname">帳票（Excel・印刷・PDF）</span> で、帳票の種類と期間を選びます。</p>
+<ul>
+<li>生産記録（作付別）、作業記録、農薬使用記録、施肥記録、収穫・出荷記録、乾燥調製・保管記録、在庫、圃場台帳、機械・設備台帳、点検・清掃記録があります。</li>
+<li>農薬使用記録は、列を「農薬取締法の記帳項目」「JGAP」「GH評価制度」などから選べます。</li>
+<li><span class="btnname">Excelで書き出す</span>：全部の帳票を、シートごとに1つのファイルにします。</li>
+<li><span class="btnname">印刷・PDFで保存</span>：印刷画面で「PDFとして保存」を選ぶとPDFになります。縦向きで表示されたら、印刷画面の「向き」を「横」にしてください。</li>
+</ul>
+
+<h2 id="s10">10. バックアップ</h2>
+<div class="warn">記録は端末の中だけにあります。端末の故障・紛失・機種変更に備えて、<b>定期的にバックアップ</b>してください。しばらく書き出していないと、ホームにお知らせが出ます。</div>
+<ul>
+<li><span class="btnname">データ</span> → <span class="btnname">バックアップ・読み込み</span> → <span class="btnname">データファイルを書き出す</span> で、データファイルを保存します。</li>
+<li>別の端末に移すときは、そのファイルを新しい端末で <span class="btnname">データファイルを読み込む</span> から読み込みます。今のデータと統合され、同じ記録は新しいほうが残ります。</li>
+<li>LINEやメールで送るときは、<span class="btnname">データ出力・送信</span> の <span class="btnname">共有する</span> を使います（スマホのみ）。受け取ったファイルは開かずに、栽培ノートで読み込んでください。</li>
+<li>Excelなどで自由に集計したいときは、<span class="btnname">データ出力・送信</span> からCSVで書き出せます。</li>
+</ul>
+
+<h2 id="s11">11. Googleドライブで共有（任意）</h2>
+<p>使うときだけ、ご自身のGoogleアカウントでログインします。データはご自身のGoogleドライブと端末の間だけでやり取りされ、提供者には届きません。写真はドライブに送りません。</p>
+<h3>自分のドライブに保存（バックアップ・自分の端末どうし）</h3>
+<ul>
+<li><span class="btnname">ドライブに保存</span> で、ドライブに「栽培ノート_農場名.json」を保存します。2回目からは同じファイルに上書きします。</li>
+<li>ほかの端末では <span class="btnname">ドライブから読み込む</span> で、そのファイルを選んで読み込みます。以後、その端末からも同じファイルに保存します。</li>
+<li>保存先を変えたいときは <span class="btnname">保存先を切り替える</span> を押します。</li>
+</ul>
+<h3>複数人で記録する（共有）</h3>
+<ol>
+<li>代表の人が <span class="btnname">共有ファイルを作る</span> を押し、「仲間を加える」に仲間のGmailアドレスを入れて <span class="btnname">加える</span> を押します。</li>
+<li>仲間は、届いた案内のメールを確かめたうえで、栽培ノートの <span class="btnname">共有ファイルを選ぶ</span> でそのファイルを選びます。</li>
+<li>各自、記録を付ける前と後に <span class="btnname">同期する</span> を押します。だれが入力したかは、記録の一覧に表示されます。</li>
+</ol>
+<p class="mut">会社や団体のGoogleアカウント（Google Workspace）では、管理者の設定により使えないことがあります。その場合は個人のGoogleアカウント（Gmail）をお使いください。</p>
+
+<h2 id="s12">12. 困ったとき・注意</h2>
+<ul>
+<li><b>新しい版にならない</b>：アプリを一度閉じて、開き直してください。</li>
+<li><b>記録が見当たらない</b>：別の端末や、別のブラウザで開いていないか確かめてください。記録は端末とブラウザごとに保存されます。</li>
+<li><b>データファイルを読み込めない</b>：ファイルを開いて書き換えると読み込めなくなります。書き出したままのファイルを読み込んでください。</li>
+<li><b>ご意見・不具合のご連絡</b>：<a href="mailto:gap@soranoiro.net">gap@soranoiro.net</a></li>
+</ul>
+<p>ご利用の前に <a href="privacy.html">プライバシーポリシー・利用条件</a> をお読みください。</p>
+<div class="box fnote">
+<p>本アプリで提供する農薬の情報は、独立行政法人農林水産消費安全技術センター（FAMIC）が公表する『農薬登録情報ダウンロード』から取得したデータを本サイト（soranoiro.net）が複製・加工したものです。提供情報については正確性を期すように努力しておりますが、その正確性、完全性が保証されているものではありません。実際に農薬を使用する際は、必ず製品ラベルにより登録内容をご確認ください。</p>
+<p>本情報の利用により直接又は間接的に生じた利用者又はそれ以外の第三者の損害について、独立行政法人農林水産消費安全技術センターはその内容、方法の如何にかかわらず、一切責任を負いません。</p>
+</div>
+<a class="top" href="#top">▲ ページの先頭へ</a>
+</main>
+</body>
+</html>
