@@ -101,6 +101,7 @@ nav button.on{color:var(--gt);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 .cmp td,.cmp th{text-align:left}.cmp2{font-size:13px;width:100%;table-layout:fixed}.cmp2 td{vertical-align:top;border:1px solid var(--line);padding:4px 6px;word-break:break-all}.cmp2 th{background:var(--g2);padding:4px}
 .dsec{border:2px solid var(--g);border-radius:12px;margin:16px 0;overflow:hidden;background:#fff}.dsec h3{margin:0;padding:10px 14px;background:var(--g);color:#fff;font-size:16px}.dsec .dbody{padding:12px 14px}
 .dsec.sh{border-color:#8a5a00}.dsec.sh h3{background:#8a5a00}
+button:disabled{opacity:.4;cursor:not-allowed}
 .homefoot{text-align:center;font-size:14px;margin:24px 0 8px;color:var(--mut)}.homefoot a{color:var(--g)}
 .btnlink{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--g);text-decoration:none;background:#fff}
 .wbtn{display:block;margin-top:8px;background:#fff;color:var(--warn);border-color:#e3b46a}
@@ -155,7 +156,7 @@ async function idbGet(){const d=await idb();return new Promise((res,rej)=>{const
 async function idbSet(v){const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,KEY);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
 /* 写真：本体はIndexedDBの photos に1枚ずつ保存。一覧用の縮小画像は起動時に読み込む */
 const thumbs={},memPhotos={};
-async function photoPut(p){if(!p.thumb)p.thumb=p.data;thumbs[p.id]=p.thumb;
+async function photoPut(p){if(!p.thumb)p.thumb=p.data;thumbs[p.id]=p.thumb;phSize=null;
   if(storeMode!=='idb'){memPhotos[p.id]=p;return}
   const d=await idb();await new Promise((res,rej)=>{const t=d.transaction('photos','readwrite');t.objectStore('photos').put(p,p.id);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
 async function photoGet(id){if(memPhotos[id])return memPhotos[id];if(storeMode!=='idb')return null;
@@ -420,7 +421,7 @@ function recItem(r,showP){
   return `<button class="item" data-act="editRec" data-id="${r.id}"><div class="ri"><div class="tx">
     <div><span class="tag ${t.tag}">${t.label}</span>${isNursery(r)?'<span class="tag w">育苗期</span>':''}<span class="d">${esc(d)}</span>${showP&&r.plantingId?`<span class="pl">${esc((p=>{if(!p)return '';const f=byId('fields',p.fieldId),c=byId('crops',p.cropId);return (f?f.name:'')+'｜'+(c?c.name:'')})(byId('plantings',r.plantingId)))}</span>`:''}</div>
     <div>${esc(recSummary(r))}${r.memo?`<span class="pl">　${esc(r.memo)}</span>`:''}${r.by&&db.meta.drive&&db.meta.drive.shared?`<span class="pl">　入力：${esc(r.by)}</span>`:''}</div></div>
-    ${ph.length?`<div class="ph2">${th?`<img src="${thumbs[th]}" alt="">`:''}${ph.length>1||!th?`<span class="n">${ph.length}枚</span>`:''}</div>`:''}</div></button>`;
+    ${r.photoDel&&!ph.length?`<div class="ph2"><span class="n">写真${r.photoDel}枚<br>削除済み</span></div>`:''}${ph.length?`<div class="ph2">${th?`<img src="${thumbs[th]}" alt="">`:''}${ph.length>1||!th?`<span class="n">${ph.length}枚</span>`:''}</div>`:''}</div></button>`;
 }
 
 /* ---------- 農薬登録情報（FAMIC）と使用基準の確認 ---------- */
@@ -692,11 +693,11 @@ const addBtns=inPl=>`<div class="row">${Object.keys(RT).filter(k=>!RT[k].small).
 function vHome(){
   const recs=sortedRecs().slice(0,8);
   const due=recOff('check')?[]:maintDue();
-  return (live('fields').length?'':`<div class="okmsg">はじめての方は、<a href="tsukaikata.html">使い方</a>の「最初の準備」から始めてください。いつも使う端末では、ホーム画面に追加してください。</div>`)+backupWarn()+(due.length?`<div class="warn">点検の時期です：${due.map(([m,i])=>esc(m.name)+'（'+fmtMD(i.next)+'）').join('、')}</div>`:'')+`<h2>記録する</h2>`+addBtns()
+  return (live('fields').length?'':`<div class="okmsg">はじめての方は、<a href="tsukaikata.html">使い方</a>の「最初の準備」から始めてください（家庭菜園の方は<a href="kantan.html">かんたんな使い方</a>）。いつも使う端末では、ホーム画面に追加してください。</div>`)+backupWarn()+oldNotice()+(due.length?`<div class="warn">点検の時期です：${due.map(([m,i])=>esc(m.name)+'（'+fmtMD(i.next)+'）').join('、')}</div>`:'')+`<h2>記録する</h2>`+addBtns()
     +(live('plantings').length?'':'<div class="warn">最初に「台帳」で圃場・品目・作付を登録してください。農薬・肥料・作業者は、記録の入力中に追加できます。</div>')
     +(()=>{const fc=homeForecast();return fc.length?`<h2>作業の目安</h2><p class="mut">前年の記録から、この先2週間の作業の目安です。</p>`+fc.map(([x,p])=>fcRow(x,p,true)).join(''):''})()
     +`<h2>最近の記録</h2>`+(recs.length?recs.map(r=>recItem(r,true)).join(''):'<p class="mut">記録はまだありません。</p>')
-    +`<p class="homefoot"><a href="tsukaikata.html">使い方</a>｜<a href="privacy.html">プライバシーポリシー・利用条件</a></p>`;
+    +`<p class="homefoot"><a href="kantan.html">かんたんな使い方</a>｜<a href="tsukaikata.html">使い方</a>｜<a href="privacy.html">プライバシーポリシー・利用条件</a></p>`;
 }
 function vRecords(){
   let recs=sortedRecs();if(sub.type)recs=recs.filter(r=>r.type===sub.type);if(sub.planting)recs=recs.filter(r=>r.plantingId===sub.planting);
@@ -756,6 +757,7 @@ function vData(){
     <h3>表計算用データ出力（CSV）</h3><p class="mut">Excelなどで自由に集計したいときに使います。決まった様式の帳票は「帳票」から出せます。</p>
     <button data-act="exportCsv" style="width:100%;margin-bottom:8px">記録の一覧をCSVで書き出す</button><button data-act="exportStockCsv" style="width:100%">在庫の記録をCSVで書き出す</button>`;
   if(pg==='drive'){if(!(typeof Drive!=='undefined')&&!drvErr)loadDrive().then(render,e=>{drvErr='Googleに接続できません。通信できる状態で開き直してください。';render()});return vDrive()}
+  if(pg==='old')return vOld();
   if(pg==='famic')return back+`<h2>農薬の登録情報</h2>`+im+`
     <p>農薬の照合状況　<span class="mk y" style="margin:0">✔：${live('pesticides').filter(x=>x.famic).length}件</span>　<span class="mk n" style="margin:0">✘：${live('pesticides').filter(x=>!x.famic).length}件</span></p><p class="mut">✘の農薬は、台帳で「登録情報から探す」を使うと照合できます。</p>
     <button data-act="checkAll" style="width:100%">台帳の農薬の登録内容をまとめて確認する</button>${famicNotes()}`;
@@ -763,14 +765,15 @@ function vData(){
   const proto=location.protocol==='https:'||location.hostname==='localhost'?'':`<div class="warn">このページは端末内のファイルとして開かれています（${esc(location.protocol)}）。この開き方では、データが保存されなかったり、開くたびに別のデータになったりすることがあります。公開アドレス（https://…）から開いてください。</div>`;
   const nf=live('pesticides').filter(x=>!x.famic).length;
   const M=(act,k,t,d)=>`<button class="menu" data-act="${act}" ${act==='nav'?`data-v="${k}"`:`data-k="${k}"`}><b>${t}</b><span>${d}</span></button>`;
-  return `<h2>データ</h2>`+im+proto+backupWarn()
+  return `<h2>データ</h2>`+im+proto+backupWarn()+storageWarn()
     +M('nav','report','帳票（Excel・印刷・PDF）','各種記録・台帳を、帳票に出力する')
     +M('dpage','backup','バックアップ・読み込み','機種変更・故障に備え、定期的にバックアップしてください')
     +M('dpage','out','データ出力・送信','LINE・メールで送る、表計算用（CSV）に書き出す')
+    +M('dpage','old','古い記録の整理','保管期間を過ぎた記録の切り離し、古い写真の削除')
     +M('dpage','drive','Googleドライブ','複数のデバイス、または複数人で共有する')
     +M('dpage','famic','農薬の登録情報',nf?`登録情報と照合していない農薬が${nf}件あります`:'照合状況の確認、出典と注意')
     +`<div class="card"><table><tr><th>保存先</th><td>${mode}</td></tr><tr><th>記録</th><td>${live('records').length}件</td></tr>
-    <tr><th>写真</th><td>${usedPhotoIds().length}枚${storeMode==='idb'?'':'（この画面では写真は保存されません）'}</td></tr>
+    <tr><th>写真</th><td>${photoStat()}${storeMode==='idb'?'':'（この画面では写真は保存されません）'}</td></tr>
     <tr><th>農薬の照合状況</th><td><span class="mk y" style="margin:0">✔ ${live('pesticides').filter(x=>x.famic).length}件</span>　<span class="mk n" style="margin:0">✘ ${nf}件</span></td></tr>
     <tr><th>最後の書き出し</th><td>${db.meta.lastExport?esc(db.meta.lastExport.slice(0,10)):'なし'}</td></tr></table></div>
     <p class="mut">記録はこの端末の中だけに保存され、外部には送信されません。</p>`;
@@ -783,7 +786,7 @@ function vSettings(){const off=db.meta.off||{};
     ${[['stockP','農薬の在庫'],['stockF','肥料等の在庫']].map(([k,l])=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${l}</label>`).join('')}
     <h3>バージョン情報</h3><div class="card"><table><tr><th>アプリ</th><td>栽培ノート</td></tr><tr><th>版</th><td>${APP_VER}</td></tr>
     <tr><th>農薬の登録情報</th><td>${esc(famicMetaText())}</td></tr></table></div>
-    <a href="tsukaikata.html" class="btnlink" style="margin-bottom:8px">使い方</a><a href="privacy.html" class="btnlink">プライバシーポリシー・利用条件</a>`;
+    <a href="kantan.html" class="btnlink" style="margin-bottom:8px">かんたんな使い方（家庭菜園）</a><a href="tsukaikata.html" class="btnlink" style="margin-bottom:8px">使い方（GAP対応）</a><a href="privacy.html" class="btnlink">プライバシーポリシー・利用条件</a>`;
 }
 function render(){
   $('#app').innerHTML=({home:vHome,records:vRecords,plantings:vPlantings,master:vMaster,data:vData,report:vReport,settings:vSettings}[view])();
@@ -806,7 +809,7 @@ const ICONS={
   cloud:'<path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z"/>',
   gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
   db:'<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/>'};
-const H_ICON=[['Googleドライブ','cloud'],['作業の目安','cal'],['前年','cmp'],['記録する','pen'],['最近','clock'],['記録の一覧','list'],['作付','sprout'],['台帳','book'],['帳票','doc'],['バックアップ','save'],['データ出力','send'],['農薬の登録','leaf'],['設定','gear'],['データ','db']];
+const H_ICON=[['古い記録','box'],['Googleドライブ','cloud'],['作業の目安','cal'],['前年','cmp'],['記録する','pen'],['最近','clock'],['記録の一覧','list'],['作付','sprout'],['台帳','book'],['帳票','doc'],['バックアップ','save'],['データ出力','send'],['農薬の登録','leaf'],['設定','gear'],['データ','db']];
 function headIcons(){document.querySelectorAll('#app h2').forEach(h=>{const t=h.textContent;const f=H_ICON.find(([k])=>t.startsWith(k));if(f)h.insertAdjacentHTML('afterbegin',`<span class="ic"><svg viewBox="0 0 24 24">${ICONS[f[1]]}</svg></span>`)})}
 let toastT;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
 
@@ -816,6 +819,95 @@ function download(name,text,type){const u=URL.createObjectURL(new Blob([text],{t
 async function exportText(withPhotos){db.meta.lastExport=new Date().toISOString();const out=Object.assign({},db);
   if(withPhotos){const ps=[];for(const id of usedPhotoIds()){const p=await photoGet(id).catch(()=>null);if(p)ps.push(p)}out.photos=ps}
   return JSON.stringify(out)}
+/* ---------- 古い記録の整理 ---------- */
+const KEEP_YEARS=2;
+const thisYear=()=>new Date().getFullYear();
+const expiredYear=()=>thisYear()-KEEP_YEARS-1;          /* これ以前の年は保管期間を過ぎている */
+const archCands=()=>[...new Set(live('records').map(r=>yr(r.date)).filter(y=>y&&y<=thisYear()-KEEP_YEARS))].sort((a,b)=>b-a);
+let phSize=null,phSizeP=null,stEst=null;
+function photoSizes(){if(phSize)return Promise.resolve(phSize);if(phSizeP)return phSizeP;
+  phSizeP=(async()=>{const m={};if(storeMode==='idb'){const d=await idb();await new Promise(res=>{const q=d.transaction('photos').objectStore('photos').openCursor();
+    q.onsuccess=()=>{const c=q.result;if(c){const v=c.value||{};m[c.key]=Math.round(((v.data||'').length+(v.thumb||'').length)*0.75);c.continue()}else res()};q.onerror=()=>res()})}
+    else Object.values(memPhotos).forEach(v=>m[v.id]=Math.round(((v.data||'').length+(v.thumb||'').length)*0.75));
+    try{if(navigator.storage&&navigator.storage.estimate)stEst=await navigator.storage.estimate()}catch(e){}
+    phSize=m;phSizeP=null;return m})();return phSizeP}
+const resetPhSize=()=>{phSize=null};
+const fmtMB=b=>b>=1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB';
+const phIdsOf=xs=>[...new Set(xs.flatMap(x=>x.photoIds||[]))];
+function archSet(Y){const to=Y+'-12-31';return {to,recs:live('records').filter(r=>r.date&&r.date<=to),stock:live('stock').filter(x=>x.date&&x.date<=to)}}
+async function archFile(Y){const a=archSet(Y),out={app:'seisan-kiroku',meta:{farmName:db.meta.farmName||''},archive:{to:a.to,at:new Date().toISOString()}};
+  COLS.forEach(c=>out[c]=c==='records'?a.recs:c==='stock'?a.stock:live(c));
+  const ps=[];for(const id of phIdsOf([...a.recs,...a.stock])){const p=await photoGet(id).catch(()=>null);if(p)ps.push(p)}out.photos=ps;
+  return JSON.stringify(out)}
+async function photoDel(ids){for(const id of ids){delete thumbs[id];delete memPhotos[id];
+  if(storeMode==='idb')try{const d=await idb();await new Promise(res=>{const t=d.transaction('photos','readwrite');t.objectStore('photos').delete(id);t.oncomplete=res;t.onerror=res})}catch(e){}}resetPhSize()}
+async function doArchive(Y){const a=archSet(Y),now=new Date().toISOString(),carry=dAdd(a.to,1);
+  /* 在庫：切り離す日の翌日に、その時点の在庫を棚卸として繰り越す */
+  [...live('pesticides').map(x=>['pesticides',x]),...live('fertilizers').map(x=>['fertilizers',x])].forEach(([col,x])=>{const st=stockOf(col,x.id);
+    const last=st.hist.filter(e=>!e.skip&&e.date&&e.date<=a.to).pop();
+    if(last)upsert('stock',{kind:'count',col,itemId:x.id,date:carry,qty:last.after,unit:st.unit,memo:Y+'年までの記録を切り離したため、在庫を繰り越しました',auto:1})});
+  const keep=new Set();const gone=new Set([...a.recs,...a.stock].map(x=>x.id));
+  live('records').concat(live('stock')).filter(x=>!gone.has(x.id)).forEach(x=>(x.photoIds||[]).forEach(id=>keep.add(id)));
+  const delPh=phIdsOf([...a.recs,...a.stock]).filter(id=>!keep.has(id));
+  ['records','stock'].forEach(c=>{db[c]=db[c].map(x=>gone.has(x.id)?{id:x.id,deleted:true,archived:Y,updatedAt:now}:x)});
+  await photoDel(delPh);await save();
+  return {n:a.recs.length,s:a.stock.length,p:delPh.length}}
+/* 写真のまとめて保存（ZIP・無圧縮） */
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
+function zipBlob(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  files.forEach(f=>{const nm=enc.encode(f.name),d=f.data,c=crc32(d),h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,c,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);
+    const ch=new DataView(new ArrayBuffer(46));ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);ch.setUint32(16,c,true);ch.setUint32(20,d.length,true);ch.setUint32(24,d.length,true);ch.setUint16(28,nm.length,true);ch.setUint32(42,off,true);
+    parts.push(h.buffer,nm,d);cen.push(ch.buffer,nm);off+=30+nm.length+d.length});
+  const cl=cen.reduce((n,x)=>n+(x.byteLength||x.length),0),e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cl,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer],{type:'application/zip'})}
+const dataUrlBytes=u=>{const b=atob(u.slice(u.indexOf(',')+1)),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+const fnSafe=t=>String(t||'').replace(/[\\/:*?"<>|\s]+/g,'_').slice(0,40);
+function phTargets(to){const xs=[...live('records'),...live('stock')].filter(x=>x.date&&x.date<=to&&(x.photoIds||[]).some(id=>thumbs[id]));
+  return {xs,ids:phIdsOf(xs).filter(id=>thumbs[id])}}
+async function photoZip(to){const {xs}=phTargets(to),files=[],used={};
+  for(const x of xs){const isRec=!!x.type,p=isRec?byId('plantings',x.plantingId):null,f=p&&byId('fields',p.fieldId),
+      lab=isRec?((RT[x.type]||{}).label||''):(x.kind==='in'?'入庫':'棚卸');let n=0;
+    for(const id of (x.photoIds||[])){const ph=await photoGet(id).catch(()=>null);if(!ph||!ph.data)continue;n++;
+      let nm=[x.date.replace(/-/g,''),fnSafe(f?f.name:''),fnSafe(lab)].filter(Boolean).join('_')+'_'+n;while(used[nm])nm+='b';used[nm]=1;
+      files.push({name:nm+'.jpg',data:dataUrlBytes(ph.data)})}}
+  if(!files.length)return 0;const u=URL.createObjectURL(zipBlob(files)),a=document.createElement('a');a.href=u;a.download='栽培ノート_写真_'+to.replace(/-/g,'')+'まで.zip';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),5000);return files.length}
+async function photoPurge(to){const {xs,ids}=phTargets(to);const set=new Set(ids);
+  xs.forEach(x=>{const n=(x.photoIds||[]).filter(id=>set.has(id)).length;if(!n)return;x.photoIds=x.photoIds.filter(id=>!set.has(id));x.photoDel=(x.photoDel||0)+n;x.updatedAt=new Date().toISOString()});
+  await photoDel(ids);await save();return ids.length}
+function vOld(){const back=`<button class="sm" data-act="dpage" data-k="">← データに戻る</button>`;
+  if(!phSize&&!phSizeP)photoSizes().then(()=>{if(view==='data'&&sub.dpage==='old')render()});
+  const cs=archCands(),o=sub.old||(sub.old={});if(!cs.includes(+o.y))o.y=cs.find(y=>y<=expiredYear())||cs[cs.length-1]||'';
+  const ex=expiredYear();let h=back+`<h2>古い記録の整理</h2><p class="mut">GAPの記録の保管期間（${KEEP_YEARS}年）を過ぎた記録を、保管ファイルに移して端末から切り離します。端末の容量が気になるときは、古い写真だけを消すこともできます。</p>`;
+  h+=`<section class="dsec"><h3>記録を切り離す</h3><div class="dbody">`;
+  if(!cs.length)h+=`<p class="mut">切り離せる記録はありません。${thisYear()-KEEP_YEARS}年以前の記録が対象になります。</p>`;
+  else{const a=archSet(o.y),np=phIdsOf([...a.recs,...a.stock]).filter(id=>thumbs[id]).length,ok=o.done&&o.done.y===+o.y&&o.done.file&&o.done.xlsx;
+    h+=`<label>切り離す期間</label><select data-chg="oldY">${cs.map(y=>`<option value="${y}" ${+o.y===y?'selected':''}>${y}年まで${y<=ex?'（保管期間を過ぎています）':'（まだ保管期間内です）'}</option>`).join('')}</select>
+      <p>対象：記録${a.recs.length}件、在庫の記録${a.stock.length}件、写真${np}枚</p>
+      <button data-act="oldFile" style="width:100%;margin-bottom:8px">① 保管ファイルを書き出す（写真を含む）${o.done&&o.done.y===+o.y&&o.done.file?'　✔':''}</button>
+      <button data-act="oldXlsx" style="width:100%;margin-bottom:8px">② 帳票のExcelを書き出す${o.done&&o.done.y===+o.y&&o.done.xlsx?'　✔':''}</button>
+      <button class="pri" data-act="oldCut" style="width:100%;margin-bottom:8px" ${ok?'':'disabled'}>③ 端末から切り離す</button>
+      <p class="mut">①と②を書き出して、ファイルが保存されたことを確かめてから③を押してください。Excelは、アプリがなくても監査などで見せられます。保管ファイルは「バックアップ・読み込み」で読み込むと、記録を戻せます。台帳（圃場・品目・農薬など）は残ります。${db.meta.drive&&db.meta.drive.shared?'<br><b>共有中です。</b>切り離したあとに同期すると、仲間の端末からも同じ記録が消えます。':''}</p>`}
+  h+=`</div></section>`;
+  const to=o.phTo||(ex+'-12-31'),t=phTargets(to),sz=phSize?t.ids.reduce((n,id)=>n+(phSize[id]||0),0):null;
+  h+=`<section class="dsec"><h3>写真をまとめて削除</h3><div class="dbody">
+    <label>この日までの写真</label><input type="date" data-chg="oldPhTo" value="${esc(to)}">
+    <p>対象：記録${t.xs.length}件の写真${t.ids.length}枚${sz!=null?'（約'+fmtMB(sz)+'）':''}</p>
+    <button data-act="oldZip" style="width:100%;margin-bottom:8px" ${t.ids.length?'':'disabled'}>写真をまとめて保存（ZIP）</button>
+    <button class="danger" data-act="oldPurge" style="width:100%" ${t.ids.length?'':'disabled'}>写真を削除する</button>
+    <p class="mut">記録は残り、「写真○枚 削除済み」と表示されます。削除する前に、必要な写真はZIPで保存してください。この端末にある写真だけが対象です。</p></div></section>`;
+  return h}
+function photoStat(){const n=usedPhotoIds().length;if(!phSize){if(!phSizeP)photoSizes().then(()=>{if(view==='data'&&!sub.dpage)render()});return n+'枚'}
+  const tot=Object.values(phSize).reduce((a,b)=>a+b,0);return n+'枚（約'+fmtMB(tot)+'）'}
+function storageWarn(){if(!phSize)return '';const tot=Object.values(phSize).reduce((a,b)=>a+b,0),q=stEst&&stEst.quota,u=stEst&&stEst.usage;
+  return tot>300*1048576||(q&&u&&u/q>0.7)?`<div class="warn">写真が多くなり、端末の容量を使っています。「古い記録の整理」で、古い写真をまとめて削除できます。</div>`:''}
+function oldNotice(){const ex=expiredYear();if(db.meta.oldNote===thisYear())return '';
+  if(!live('records').some(r=>r.date&&yr(r.date)<=ex))return '';
+  return `<div class="warn">${ex}年以前の記録が、保管期間（${KEEP_YEARS}年）を過ぎました。保管ファイルに移して、端末から切り離せます。<button class="sm wbtn" data-act="goOld">古い記録の整理を開く</button><button class="sm" data-act="oldNoteOff" style="margin-top:6px">今年は表示しない</button></div>`}
+
 /* ---------- Googleドライブ（オプション） ---------- */
 let drvBusy='',drvErr='',drvLoadP=null,drvFiles=null,drvMembers=null;
 const drv=()=>db.meta.drive||(db.meta.drive={});
@@ -948,14 +1040,14 @@ function vReport(){const o=repOpt(),d=reportData(o.kind,o),dated=!['stockSum','f
     ${d.rows.length?`<div class="tw"><table class="rt"><thead><tr>${d.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${d.rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v==null?'':v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="mut">該当する記録がありません。</p>'}
     ${o.kind==='pesticide'?`<p class="fnote">${esc(FAMIC_NOTE1)}</p>`:''}</div>`}
 function loadXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/xlsx.mini.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc)})}
-async function exportXlsx(){const X=await loadXLSX(),o=repOpt(),wb=X.utils.book_new();
+async function exportXlsx(o0,fname){const X=await loadXLSX(),o=o0||repOpt(),wb=X.utils.book_new();
   const cover=[['栽培ノート　帳票'],[],['農場名',db.meta.farmName||''],['期間',(o.from||'')+'〜'+(o.to||'')],['作付',o.pid?plantingLabel(byId('plantings',o.pid)):'すべて'],['農薬使用記録の列',PEST_PRESETS[o.cols||'jgap'][0]],['出力日',today()],[],['農薬の情報の出典と注意'],[FAMIC_NOTE1],[FAMIC_NOTE2]];
   X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(cover),'表紙');
   REPORTS.forEach(([k,l])=>{const d=reportData(k,o);const ws=X.utils.aoa_to_sheet([d.head,...d.rows.map(r=>r.map(v=>v==null?'':v))]);
     ws['!cols']=d.head.map((h,i)=>({wch:Math.min(40,Math.max(String(h).length*2,...d.rows.map(r=>String(r[i]==null?'':r[i]).length*2),6))}));
     X.utils.book_append_sheet(wb,ws,l.replace(/[\\/?*\[\]:]/g,'').slice(0,31))});
   const buf=X.write(wb,{type:'array',bookType:'xlsx'});
-  download('栽培ノート帳票_'+stamp()+'.xlsx',buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
+  download(fname||'栽培ノート帳票_'+stamp()+'.xlsx',buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 
 function csvText(){
   const head=['日付','種類','作業','作業時間(h)','人数','圃場','品目','品種','作期','作付メモ','栽培区分','資材名','登録番号','有効成分','希釈倍数','散布液量(L/10a)','使った薬量','薬量の単位','数量','単位','施用面積(a)','対象病害虫・雑草','方法','機械','天候','風','散布終了時刻','登録の使い方','収穫ロット','段階','場所','出荷先','規格・等級','調製ロット','仕上がり水分(%)','用途区分','保管場所','点検内容','種苗の入手','種苗の購入先','種苗のロット','採種・育苗','種子消毒','種苗の数量','株間・密度','作業者','メモ','写真枚数'];
@@ -1004,6 +1096,17 @@ const ACT={
   shSync:()=>drvRun('同期しています',async()=>{const r=await syncShared();return `同期しました（新しい記録${r.add}件）`}),
   shOff:()=>{drvMembers=null;if(!confirm('この端末の共有をやめますか？（記録はこの端末に残ります。ドライブのファイルは消えません）'))return;delete drv().shared;save();render()},
   drvOut:()=>{Drive.signOut();render()},
+  goOld:()=>{view='data';sub.dpage='old';render();window.scrollTo(0,0)},
+  oldNoteOff:async()=>{db.meta.oldNote=thisYear();await save();render()},
+  oldFile:async()=>{const o=sub.old,y=+o.y;try{const t=await archFile(y);download('栽培ノート_保管_'+y+'年まで.json',t,'application/json');
+    o.done=Object.assign(o.done&&o.done.y===y?o.done:{y},{file:1});toast('保管ファイルを書き出しました');render()}catch(e){toast('書き出せませんでした')}},
+  oldXlsx:async()=>{const o=sub.old,y=+o.y;try{await exportXlsx({from:'',to:y+'-12-31',pid:'',cols:'all'},'栽培ノート_保管_'+y+'年まで_帳票.xlsx');
+    o.done=Object.assign(o.done&&o.done.y===y?o.done:{y},{xlsx:1});toast('Excelを書き出しました');render()}catch(e){toast('Excelを作れませんでした。通信できる状態で一度開いてから試してください。')}},
+  oldCut:async()=>{const y=+sub.old.y;if(!confirm(y+'年までの記録を端末から切り離しますか？\n保管ファイルとExcelが保存されていることを確かめてください。'+(db.meta.drive&&db.meta.drive.shared?'\n共有中のため、同期すると仲間の端末からも消えます。':'')))return;
+    const r=await doArchive(y);sub.old={};toast(`切り離しました（記録${r.n}件、在庫の記録${r.s}件、写真${r.p}枚）`);render()},
+  oldZip:async e=>{const to=sub.old.phTo||(expiredYear()+'-12-31');e.textContent='作成中…';try{const n=await photoZip(to);toast(n?`写真${n}枚をZIPで保存しました`:'保存する写真がありません')}catch(err){toast('ZIPを作れませんでした')}render()},
+  oldPurge:async()=>{const to=sub.old.phTo||(expiredYear()+'-12-31'),t=phTargets(to);if(!confirm(`${to}までの写真${t.ids.length}枚を、この端末から削除しますか？\n元に戻せません。必要な写真はZIPで保存してください。`))return;
+    const n=await photoPurge(to);toast(`写真${n}枚を削除しました`);render()},
   goBackup:()=>{view='data';sub.dpage='backup';importMsg=null;render();window.scrollTo(0,0)},
   cmpOpen:()=>{sub.cmpOpen=!sub.cmpOpen;render()},
   newFromPrev:e=>{const p=byId('plantings',e.dataset.id);if(p)newFromPrev(p)},
@@ -1070,7 +1173,11 @@ document.addEventListener('change',async e=>{const el=e.target;
   if(el.id==='imp'&&el.files[0]){const file=el.files[0];let inc;
     try{const tx=(await file.text()).replace(/^\ufeff/,'');inc=JSON.parse(tx);if(!inc||inc.app!=='seisan-kiroku')throw 0}
     catch(err){importMsg={ng:1,text:'「'+file.name+'」は栽培ノートのデータファイルではないため、読み込めませんでした。'};render();return}
-    try{const before=live('records').length,r=merge(inc);let pa=0,pf=0;
+    if(inc.archive){const idx={};['records','stock'].forEach(c=>db[c].forEach(x=>{if(x.archived)idx[x.id]=1}));
+      const back=['records','stock'].reduce((n,c)=>n+(inc[c]||[]).filter(x=>x&&idx[x.id]).length,0);
+      if(back){if(!confirm(`「${file.name}」は${(inc.archive.to||'').slice(0,4)}年までの保管ファイルです。切り離した記録${back}件を端末に戻しますか？`+(db.meta.drive&&db.meta.drive.shared?'\n共有中のため、同期すると仲間の端末にも戻ります。':''))){el.value='';return}
+        const now=new Date().toISOString();['records','stock'].forEach(c=>(inc[c]||[]).forEach(x=>{if(x&&idx[x.id])x.updatedAt=now}))}}
+    try{const before=live('records').length,r=merge(inc);let pa=0,pf=0;resetPhSize();
       if(Array.isArray(inc.photos))for(const p of inc.photos){if(p&&p.id&&p.data&&!thumbs[p.id]){try{await photoPut(p);pa++}catch(err){pf++}}}
       await save();const fr=(inc.records||[]).filter(x=>x&&!x.deleted).length,after=live('records').length;
       importMsg={text:`「${file.name}」を読み込みました。ファイル内の記録${fr}件のうち、新しく加わった記録は${after-before}件です（台帳なども含めた追加${r.add}件、更新${r.upd}件、写真${pa}枚）。`
@@ -1084,6 +1191,8 @@ document.addEventListener('change',async e=>{const el=e.target;
   const k=el.dataset&&el.dataset.chg;if(!k)return;
   if(k==='farm'){db.meta.farmName=el.value.trim();await save();$('#farmHd').textContent=db.meta.farmName;return}
   if(k==='prevId'){const p=byId('plantings',el.dataset.pid);if(p){p.prevId=el.value;upsert('plantings',p);await save();render()}return}
+  if(k==='oldY'){sub.old={y:+el.value,phTo:(sub.old||{}).phTo};render();return}
+  if(k==='oldPhTo'){sub.old=Object.assign(sub.old||{},{phTo:el.value});render();return}
   if(k==='recOn'){db.meta.off=Object.assign({},db.meta.off,{[el.dataset.k]:!el.checked});await save();return}
   sub[k]=el.value;render()});
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeForm()});
