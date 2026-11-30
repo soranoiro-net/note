@@ -103,12 +103,18 @@ nav button.on{color:var(--gt);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 .dsec.sh{border-color:#8a5a00}.dsec.sh h3{background:#8a5a00}
 button:disabled{opacity:.4;cursor:not-allowed}
 .tabs.stk .tab{background:#fff6e0;border-color:#e6cf9a;color:#6b4a00}.tabs.stk .tab.on{background:#f6dc9c;border:2px solid #8a5a00;color:#5a3d00;font-weight:700}
-.diarybtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;min-height:52px;font-size:17px;font-weight:700;background:#fbf6ea;color:#7a4f16;border:2px dashed #c9a46a;border-radius:12px}
+.diarybtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;min-height:56px;font-size:18px;font-weight:700;background:#f6e7c6;color:#6b4210;border:2px solid #b88a45;border-radius:12px;box-shadow:0 2px 0 #b88a45}
+.diarybtn:active{transform:translateY(2px);box-shadow:none}
 .diarybtn svg{flex:0 0 auto}
 .item.diary{display:block;text-align:left;background:#fffaf0;border:1px solid #ead9b5;border-left:5px solid #c9a46a}
 .item.diary .dh{display:flex;align-items:center;gap:6px;color:#7a4f16;font-weight:600}.item.diary .dicon{display:inline-flex}.item.diary .wx{font-size:16px}
 .item.diary .db{white-space:pre-wrap;margin:4px 0;line-height:1.6;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
-.item.diary .dl{display:flex;flex-wrap:wrap;gap:4px}.item.diary .lb{font-size:12px;background:#f3e6c8;color:#6b4a10;border-radius:99px;padding:1px 8px}.item.diary .pl{font-size:12px;color:var(--mut);margin-left:4px}
+.item.diary .dl{display:flex;flex-wrap:wrap;gap:4px}.item.diary .lb{font-size:12px;background:#f3e6c8;color:#6b4a10;border-radius:99px;padding:1px 8px}.item.diary .pl{font-size:12px;color:var(--mut);font-weight:400;margin-left:2px}.item.diary .dh{flex-wrap:wrap}.item.diary .tp2{font-size:13px}
+.fdiary .fd.req{background:#fffaf0;border-left-color:#c9a46a}.fdiary .legend i{background:#fffaf0;border-color:#c9a46a}
+.fdiary .tp span{padding:6px 9px;font-size:14px}
+.tagpick .tin{display:inline-flex;align-items:center;gap:3px;font-size:15px}.tagpick .tin input{width:64px;padding:6px 6px;min-height:36px}
+.dprint .dpe{border-bottom:1px solid var(--line);padding:10px 2px;page-break-inside:avoid}.dprint .dpd{font-weight:700;font-size:16px}.dprint .dpm{color:var(--mut);font-size:14px}
+.dprint .dpb{white-space:pre-wrap;margin:4px 0;line-height:1.7}.dprint .dpl span{display:inline-block;font-size:12px;border:1px solid #c9a46a;color:#6b4a10;border-radius:99px;padding:0 8px;margin-right:4px}
 .item.diary .dph{display:flex;gap:4px;margin-top:6px;align-items:center}.item.diary .dph img{width:56px;height:56px;object-fit:cover;border-radius:6px}
 .tag.d{background:#f3e6c8;color:#6b4a10}
 .tagpick{display:flex;flex-wrap:wrap;gap:6px}.tp input{position:absolute;opacity:0;width:1px;height:1px}.tp span{display:inline-block;border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;background:#fff;font-size:15px;cursor:pointer}
@@ -281,9 +287,9 @@ const RT={
     {k:'storage',l:'保管場所'},
     {k:'use2',l:'用途区分',t:'select',opts:['主食用','用途限定米穀','食用不適米'],req:1}]},
   diary:{label:'日記',tag:'d',diary:1,defs:[
-    {k:'weather',l:'天気',t:'tags',opts:['☀️ 晴れ','☁️ くもり','☂️ 雨','⛄ 雪']},
-    {k:'temp',l:'気温（℃）',t:'number'},
-    {k:'body',l:'日記',t:'textarea',rows:5,req:1,ph:'畑のようす、気づいたこと、感じたことなど'},
+    {k:'weather',l:'天気・気温',t:'tags',opts:['☀️ 晴','☁️ 曇','☂️ 雨','⛄ 雪'],withTemp:'temp'},
+    {k:'temp',l:'気温（℃）',t:'number',inl:1},
+    {k:'body',l:'日記',t:'textarea',rows:3,req:1,ph:'畑のようす、気づいたこと、感じたことなど'},
     {k:'labels',l:'ラベル',t:'tags',opts:['生育','病害虫','天候','苦情','意見・交流','気づき','来年へのメモ']}]},
   check:{label:'点検・清掃',tag:'w',small:1,noPlanting:1,defs:[
     {k:'itemId',l:'機械・設備',t:'ref',ref:'machines',add:1,req:1},
@@ -309,7 +315,7 @@ function fieldHtml(d,v){
   const t=d.t||'text',id='f_'+d.k,lab=`<label for="${id}">${esc(d.l)}${d.req?' <span style="color:var(--red)">必須</span>':''}</label>`;
   if(t==='check')return `<label class="chk"><input type="checkbox" name="${d.k}" ${v?'checked':''}>${esc(d.l)}</label>`;
   if(t==='textarea')return lab+`<textarea id="${id}" name="${d.k}" rows="${d.rows||2}" ${d.ph?`placeholder="${esc(d.ph)}"`:''}>${esc(v)}</textarea>`;
-  if(t==='tags')return lab+`<div class="tagpick">${d.opts.map(o=>`<label class="tp"><input type="checkbox" name="${d.k}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}><span>${esc(o)}</span></label>`).join('')}</div>`;
+  if(t==='tags')return lab+`<div class="tagpick">${d.opts.map(o=>`<label class="tp"><input type="checkbox" name="${d.k}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}><span>${esc(o)}</span></label>`).join('')}${d.withTemp?`<span class="tin"><input name="${d.withTemp}" type="number" step="any" inputmode="decimal" aria-label="気温" value="${esc(formCtx.values&&formCtx.values[d.withTemp]!=null?formCtx.values[d.withTemp]:'')}">℃</span>`:''}</div>`;
   if(t==='select')return lab+`<select id="${id}" name="${d.k}">${d.opts.map(o=>`<option ${o===(v||'')?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   if(t==='ref'){
     let list=live(d.ref);if(d.active)list=list.filter(x=>!x.done||x.id===v);
@@ -365,6 +371,7 @@ function phBox(){return (formCtx.photoIds||[]).map(id=>{const s=(formCtx.newPhot
 function formBody(defs,v){let h='',i=0;
   while(i<defs.length){const d=defs[i];
     if(d.row){let g='',rq=false;while(i<defs.length&&defs[i].row===d.row){const x=defs[i];if(x.req)rq=true;g+=`<div class="fc${x.s?' s':''}">${fieldHtml(x,v[x.k])}</div>`;i++}h+=`<div class="fd${rq?' req':''}"${d.cond?` data-cond="${d.cond}" hidden`:''}><div class="frow">${g}</div></div>`}
+    else if(d.inl){i++}
     else{h+=`<div class="fd${d.req?' req':''}"${d.cond?` data-cond="${d.cond}" hidden`:''}>${fieldHtml(d,v[d.k])}</div>`;i++}}
   return `<p class="legend"><i></i>色の付いた欄は必須です</p>`+h}
 function openForm(o){
@@ -443,15 +450,17 @@ function diaryForm(rec,dup){const isNew=!rec||dup;
   const base=rec?Object.assign({},rec):{date:today(),plantingIds:sub.planting?[sub.planting]:[]};
   if(rec&&!base.plantingIds)base.plantingIds=rec.plantingId?[rec.plantingId]:[];
   if(dup){delete base.id;base.date=today();base.photoIds=[]}
-  const defs=[{k:'date',l:'日付',t:'date',req:1},{k:'plantingIds',l:'作付',t:'multi',ref:'plantings'}].concat(RT.diary.defs,[{k:'photoIds',l:'写真',t:'photos'}]);
+  base.weather=(base.weather||[]).map(wxNorm);
+  const defs=[{k:'date',l:'日付',t:'date',req:1}].concat(RT.diary.defs,[{k:'plantingIds',l:'作付',t:'multi',ref:'plantings'},{k:'photoIds',l:'写真',t:'photos'}]);
   openForm({title:isNew?'栽培日記を書く':'栽培日記の修正',defs,values:base,submitLabel:'記録する',type:'diary',recId:isNew?null:rec.id,
     onSave:v=>{const ids=(v.plantingIds||[]).filter(Boolean);const r=Object.assign({},isNew?{}:rec,v,{type:'diary',plantingIds:ids,plantingId:ids[0]||''});upsert('records',r);toast('日記を記録しました')},
-    onDelete:isNew?null:()=>removeItem('records',rec.id)})}
+    onDelete:isNew?null:()=>removeItem('records',rec.id)});const sh=$('#modal .sheet');if(sh)sh.classList.add('fdiary')}
+const wxNorm=w=>({'☀️ 晴れ':'☀️ 晴','☁️ くもり':'☁️ 曇'}[w]||w);
 function diaryItem(r,showP,noDate){const ph=r.photoIds||[],yr=(r.date||'').slice(0,4),d=r.date?(yr!==String(new Date().getFullYear())?yr+'/':'')+fmtMD(r.date):'';
   const pls=(r.plantingIds||(r.plantingId?[r.plantingId]:[])).map(pShort).filter(Boolean);
-  return `<button class="item diary" data-act="editRec" data-id="${r.id}"><div class="dh"><span class="dicon">${DIARY_ICON}</span>${noDate?'<span>日記</span>':`<span class="d">${esc(d)}</span>`}${(r.weather||[]).map(w=>`<span class="wx">${esc(w.split(' ')[0])}</span>`).join('')}${r.temp!==''&&r.temp!=null?`<span class="pl">${esc(r.temp)}℃</span>`:''}</div>
+  return `<button class="item diary" data-act="editRec" data-id="${r.id}"><div class="dh"><span class="dicon">${DIARY_ICON}</span>${noDate?'<span>日記</span>':`<span class="d">${esc(d)}</span>`}${(r.weather||[]).map(w=>`<span class="wx">${esc(w.split(' ')[0])}</span>`).join('')}${r.temp!==''&&r.temp!=null?`<span class="tp2">${esc(r.temp)}℃</span>`:''}${showP?pls.map(x=>`<span class="pl">${esc(x)}</span>`).join(''):''}</div>
     <div class="db">${esc(r.body||'')}</div>
-    ${(r.labels||[]).length||(showP&&pls.length)?`<div class="dl">${(r.labels||[]).map(x=>`<span class="lb">${esc(x)}</span>`).join('')}${showP?pls.map(x=>`<span class="pl">${esc(x)}</span>`).join(''):''}</div>`:''}
+    ${(r.labels||[]).length?`<div class="dl">${(r.labels||[]).map(x=>`<span class="lb">${esc(x)}</span>`).join('')}</div>`:''}
     ${ph.length?`<div class="dph">${ph.slice(0,4).map(id=>thumbs[id]?`<img src="${thumbs[id]}" alt="">`:'').join('')}${ph.length>4?`<span class="n">+${ph.length-4}</span>`:''}</div>`:r.photoDel?`<div class="mut" style="font-size:12px">写真${r.photoDel}枚 削除済み</div>`:''}
     ${r.by&&db.meta.drive&&db.meta.drive.shared?`<div class="mut" style="font-size:12px">入力：${esc(r.by)}</div>`:''}</button>`}
 const DIARY_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v15a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8h7M8 12h7M8 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -750,12 +759,12 @@ function vHome(){
 function recFilter(){let recs=sortedRecs();if(sub.type)recs=recs.filter(r=>r.type===sub.type);if(sub.planting)recs=recs.filter(r=>hasPl(r,sub.planting));
   const q=(sub.q||'').trim().toLowerCase();if(q)recs=recs.filter(r=>[recSummary(r),r.memo,r.body,(r.labels||[]).join(' '),plantingLabel(byId('plantings',r.plantingId)),(RT[r.type]||{}).label].join(' ').toLowerCase().includes(q));
   return recs}
-const WD='日月火水木金土';
+const WD='日月火水木金土',DAY_ORDER=['work','harvest','pesticide','fertilizer','ship','dry','check'];
 function recListHtml(recs){if(!recs.length)return '<p class="mut">該当する記録はありません。</p>';
   if(!sub.byDay)return recs.map(r=>recItem(r,true)).join('');
   const days={};recs.forEach(r=>(days[r.date||'']=days[r.date||'']||[]).push(r));
   return Object.keys(days).sort((a,b)=>b.localeCompare(a)).map(d=>{const rs=days[d],di=rs.filter(r=>r.type==='diary'),ot=rs.filter(r=>r.type!=='diary');
-    const dt=d?new Date(d+'T00:00:00'):null;
+    ot.sort((a,b)=>DAY_ORDER.indexOf(a.type)-DAY_ORDER.indexOf(b.type));const dt=d?new Date(d+'T00:00:00'):null;
     return `<div class="day"><div class="dayh">${dt?`${dt.getFullYear()!==thisYear()?dt.getFullYear()+'年':''}${dt.getMonth()+1}月${dt.getDate()}日（${WD[dt.getDay()]}）`:'日付なし'}</div>
       ${di.map(r=>diaryItem(r,true,1)).join('')}${ot.map(r=>recItem(r,true)).join('')}</div>`}).join('')}
 function vRecords(){const recs=recFilter();
@@ -1085,7 +1094,7 @@ function reportData(kind,o){
   if(kind==='machines')return R(['用途','名称','点検の頻度(日)','最後の点検','次回の目安'],
     live('machines').slice().sort((a,b)=>(a.use||'').localeCompare(b.use||'','ja')||(a.name||'').localeCompare(b.name||'','ja')).map(x=>{const m=maintInfo(x);return [x.use,x.name,x.interval,m.last||'',m.next||'']}));
   if(kind==='check')return R(['日付','機械・設備','用途','内容','作業者','メモ'],repRecs('check',{from:o.from,to:o.to}).map(r=>{const m=byId('machines',r.itemId)||{};return [r.date,m.name,m.use,(r.content||[]).join('・'),nm('workers',r.workerId),r.memo]}));
-  if(kind==='diary')return R(['日付','作付','天気','気温(℃)','ラベル','日記','写真枚数','入力者'],repRecs('diary',o).map(r=>[r.date,(r.plantingIds||[]).map(pid=>plantingLabel(byId('plantings',pid))).join('、'),(r.weather||[]).map(w=>w.split(' ').pop()).join('・'),r.temp,(r.labels||[]).join('・'),r.body,(r.photoIds||[]).length||'',r.by]));
+  if(kind==='diary')return R(['日付','作付','天気','気温(℃)','ラベル','日記','写真枚数','入力者'],repRecs('diary',o).map(r=>[r.date,(r.plantingIds||[]).map(pid=>plantingLabel(byId('plantings',pid))).join('、'),(r.weather||[]).map(w=>wxNorm(w).split(' ').pop()).join('・'),r.temp,(r.labels||[]).join('・'),r.body,(r.photoIds||[]).length||'',r.by]));
   return R([],[])}
 const repOpt=()=>{const y=new Date().getFullYear();return Object.assign({kind:'pesticide',from:y+'-01-01',to:y+'-12-31',pid:'',cols:'jgap'},sub.rep||{})};
 const repTitle=k=>(REPORTS.find(x=>x[0]===k)||['',''])[1];
@@ -1099,8 +1108,11 @@ function vReport(){const o=repOpt(),d=reportData(o.kind,o),dated=!['stockSum','f
     <div class="row" style="margin-top:12px"><button class="pri" data-act="repPrint">印刷・PDFで保存</button><button data-act="repXlsx">Excelで書き出す（全帳票）</button></div>
     <p class="mut">印刷画面で「PDFとして保存」を選ぶとPDFになります。用紙は横向きで作っています。縦で表示される場合は、印刷画面の「向き」を「横」にしてください。Excelは、この期間・作付で全部の帳票を1つのファイルに書き出します。</p></div>
     <div class="rep"><h3>${esc(repTitle(o.kind))}</h3><p class="rmeta">${esc(repMeta(o))}</p>
-    ${d.rows.length?`<div class="tw"><table class="rt"><thead><tr>${d.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${d.rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v==null?'':v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="mut">該当する記録がありません。</p>'}
+    ${o.kind==='diary'&&d.rows.length?diaryPrint(o):d.rows.length?`<div class="tw"><table class="rt"><thead><tr>${d.head.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${d.rows.map(r=>`<tr>${r.map(v=>`<td>${esc(v==null?'':v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<p class="mut">該当する記録がありません。</p>'}
     ${o.kind==='pesticide'?`<p class="fnote">${esc(FAMIC_NOTE1)}</p>`:''}</div>`}
+function diaryPrint(o){return `<div class="dprint">${repRecs('diary',o).slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(r=>{const dt=r.date?new Date(r.date+'T00:00:00'):null;
+  const meta=[(r.weather||[]).map(w=>wxNorm(w).split(' ').pop()).join('・'),r.temp!==''&&r.temp!=null?r.temp+'℃':'',(r.plantingIds||(r.plantingId?[r.plantingId]:[])).map(pShort).filter(Boolean).join('、')].filter(Boolean).join('　');
+  return `<div class="dpe"><div class="dpd">${dt?`${dt.getFullYear()}年${dt.getMonth()+1}月${dt.getDate()}日（${WD[dt.getDay()]}）`:''}</div>${meta?`<div class="dpm">${esc(meta)}</div>`:''}<div class="dpb">${esc(r.body||'')}</div>${(r.labels||[]).length?`<div class="dpl">${(r.labels||[]).map(x=>`<span>${esc(x)}</span>`).join('')}</div>`:''}</div>`}).join('')}</div>`}
 function loadXLSX(){return window.XLSX?Promise.resolve(window.XLSX):new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='lib/xlsx.mini.min.js';sc.onload=()=>res(window.XLSX);sc.onerror=()=>rej(new Error('lib'));document.head.appendChild(sc)})}
 async function exportXlsx(o0,fname){const X=await loadXLSX(),o=o0||repOpt(),wb=X.utils.book_new();
   const cover=[['栽培ノート　帳票'],[],['農場名',db.meta.farmName||''],['期間',(o.from||'')+'〜'+(o.to||'')],['作付',o.pid?plantingLabel(byId('plantings',o.pid)):'すべて'],['農薬使用記録の列',PEST_PRESETS[o.cols||'jgap'][0]],['出力日',today()],[],['農薬の情報の出典と注意'],[FAMIC_NOTE1],[FAMIC_NOTE2]];
@@ -1116,7 +1128,7 @@ function csvText(){
   const q=v=>{v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=sortedRecs().reverse().map(r=>{const p=byId('plantings',r.plantingId)||{},f=byId('fields',p.fieldId)||{},c=byId('crops',p.cropId)||{},it=(itemCol(r.type)&&byId(itemCol(r.type),r.itemId))||{};
     return [r.date,(RT[r.type]||{}).label,r.type==='work'||r.type==='check'?it.name:'',r.hours,r.people,f.name,c.name,c.variety,p.season,p.varietyNote,p.type,r.type==='pesticide'||r.type==='fertilizer'?it.name:'',it.regNo,it.ingredient,r.dilution,r.sprayVol,r.usedQty,r.usedUnit,r.amount,r.type==='pesticide'?'':r.unit,r.area,r.target,r.method,
-      (byId('machines',r.machineId)||{}).name,r.weather,r.wind,r.endTime,r.use?r.use.split('|').filter(Boolean).join('・'):'',r.lot,isNursery(r)?'育苗期':'',r.place,r.type==='ship'?it.name:'',r.grade,r.dryLot,r.moisture,r.use2,r.storage,(r.content||[]).join('・'),r.seedSrc,r.seedFrom,r.seedLot,r.selfInfo,r.seedTreat,r.seedQty,r.spacing,(byId('workers',r.workerId)||{}).name,r.memo,(r.photoIds||[]).length||'',(r.weather||[]).map(w=>w.split(' ').pop()).join('・'),r.temp,(r.labels||[]).join('・'),r.body].map(q).join(',')});
+      (byId('machines',r.machineId)||{}).name,r.weather,r.wind,r.endTime,r.use?r.use.split('|').filter(Boolean).join('・'):'',r.lot,isNursery(r)?'育苗期':'',r.place,r.type==='ship'?it.name:'',r.grade,r.dryLot,r.moisture,r.use2,r.storage,(r.content||[]).join('・'),r.seedSrc,r.seedFrom,r.seedLot,r.selfInfo,r.seedTreat,r.seedQty,r.spacing,(byId('workers',r.workerId)||{}).name,r.memo,(r.photoIds||[]).length||'',(r.weather||[]).map(w=>wxNorm(w).split(' ').pop()).join('・'),r.temp,(r.labels||[]).join('・'),r.body].map(q).join(',')});
   return '﻿'+[head.join(',')].concat(rows).join('\r\n');
 }
 
