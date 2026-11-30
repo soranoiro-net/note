@@ -103,6 +103,20 @@ nav button.on{color:var(--gt);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 .dsec.sh{border-color:#8a5a00}.dsec.sh h3{background:#8a5a00}
 button:disabled{opacity:.4;cursor:not-allowed}
 .tabs.stk .tab{background:#fff6e0;border-color:#e6cf9a;color:#6b4a00}.tabs.stk .tab.on{background:#f6dc9c;border:2px solid #8a5a00;color:#5a3d00;font-weight:700}
+.diarybtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;min-height:52px;font-size:17px;font-weight:700;background:#fbf6ea;color:#7a4f16;border:2px dashed #c9a46a;border-radius:12px}
+.diarybtn svg{flex:0 0 auto}
+.item.diary{display:block;text-align:left;background:#fffaf0;border:1px solid #ead9b5;border-left:5px solid #c9a46a}
+.item.diary .dh{display:flex;align-items:center;gap:6px;color:#7a4f16;font-weight:600}.item.diary .dicon{display:inline-flex}.item.diary .wx{font-size:16px}
+.item.diary .db{white-space:pre-wrap;margin:4px 0;line-height:1.6;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.item.diary .dl{display:flex;flex-wrap:wrap;gap:4px}.item.diary .lb{font-size:12px;background:#f3e6c8;color:#6b4a10;border-radius:99px;padding:1px 8px}.item.diary .pl{font-size:12px;color:var(--mut);margin-left:4px}
+.item.diary .dph{display:flex;gap:4px;margin-top:6px;align-items:center}.item.diary .dph img{width:56px;height:56px;object-fit:cover;border-radius:6px}
+.tag.d{background:#f3e6c8;color:#6b4a10}
+.tagpick{display:flex;flex-wrap:wrap;gap:6px}.tp input{position:absolute;opacity:0;width:1px;height:1px}.tp span{display:inline-block;border:1.5px solid var(--line);border-radius:99px;padding:6px 12px;background:#fff;font-size:15px;cursor:pointer}
+.tp input:checked+span{background:var(--g2);border-color:var(--g);color:var(--g);font-weight:700}.tp input:focus-visible+span{outline:2px solid var(--g)}
+.day{margin:12px 0}.dayh{font-weight:700;color:var(--g);border-bottom:1px solid var(--line);padding:2px 0 4px;margin-bottom:6px}
+button.sm.on{background:var(--g2);border-color:var(--g);color:var(--g)}
+.tab.dtab{background:#fbf6ea;border-color:#e6cf9a;color:#7a4f16}.tab.dtab.on{background:#f3e6c8;border:2px solid #c9a46a}
+.memo{background:#fffaf0;border-left:4px solid #c9a46a}.memo.near{border-left-color:#b8860b}
 .homefoot{text-align:center;font-size:14px;margin:24px 0 8px;color:var(--mut)}.homefoot a{color:var(--g)}
 .btnlink{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--g);text-decoration:none;background:#fff}
 .wbtn{display:block;margin-top:8px;background:#fff;color:var(--warn);border-color:#e3b46a}
@@ -266,6 +280,11 @@ const RT={
     {k:'unit',l:'単位',t:'select',opts:['kg','袋','t'],row:'d2',s:1},
     {k:'storage',l:'保管場所'},
     {k:'use2',l:'用途区分',t:'select',opts:['主食用','用途限定米穀','食用不適米'],req:1}]},
+  diary:{label:'日記',tag:'d',diary:1,defs:[
+    {k:'weather',l:'天気',t:'tags',opts:['☀️ 晴れ','☁️ くもり','☂️ 雨','⛄ 雪']},
+    {k:'temp',l:'気温（℃）',t:'number'},
+    {k:'body',l:'日記',t:'textarea',rows:5,req:1,ph:'畑のようす、気づいたこと、感じたことなど'},
+    {k:'labels',l:'ラベル',t:'tags',opts:['生育','病害虫','天候','苦情','意見・交流','気づき','来年へのメモ']}]},
   check:{label:'点検・清掃',tag:'w',small:1,noPlanting:1,defs:[
     {k:'itemId',l:'機械・設備',t:'ref',ref:'machines',add:1,req:1},
     {k:'content',l:'内容',t:'checks',opts:['点検','整備','清掃','洗浄','消毒'],req:1}]}
@@ -277,6 +296,7 @@ function recSummary(r){
   if(r.type==='ship')return [n,(r.amount!==''&&r.amount!=null?r.amount:'')+(r.unit||''),r.grade].filter(Boolean).join('　');
   if(r.type==='dry')return [(r.amount!==''&&r.amount!=null?r.amount:'')+(r.unit||''),r.moisture!==''&&r.moisture!=null?'水分'+r.moisture+'%':'',r.grade,r.use2].filter(Boolean).join('　');
   if(r.type==='check')return [n,(r.content||[]).join('・')].filter(Boolean).join('　');
+  if(r.type==='diary')return [(r.labels||[]).map(x=>'#'+x).join(' '),(r.body||'').replace(/\s+/g,' ').slice(0,60)].filter(Boolean).join('　');
   if(r.type==='work'&&r.seedSrc)return [n,r.seedSrc,r.seedFrom,r.seedQty,r.spacing].filter(Boolean).join('　');
   if(r.type==='work')return [n,r.hours!==''&&r.hours!=null?r.hours+'時間':'',r.people!==''&&r.people!=null?r.people+'人':''].filter(Boolean).join('　');
   if(r.type==='fertilizer')return [n,(r.amount!==''&&r.amount!=null?r.amount:'')+(r.unit||'')].filter(Boolean).join('　');
@@ -288,7 +308,8 @@ const sortedRecs=()=>live('records').slice().sort((a,b)=>(b.date||'').localeComp
 function fieldHtml(d,v){
   const t=d.t||'text',id='f_'+d.k,lab=`<label for="${id}">${esc(d.l)}${d.req?' <span style="color:var(--red)">必須</span>':''}</label>`;
   if(t==='check')return `<label class="chk"><input type="checkbox" name="${d.k}" ${v?'checked':''}>${esc(d.l)}</label>`;
-  if(t==='textarea')return lab+`<textarea id="${id}" name="${d.k}" rows="2">${esc(v)}</textarea>`;
+  if(t==='textarea')return lab+`<textarea id="${id}" name="${d.k}" rows="${d.rows||2}" ${d.ph?`placeholder="${esc(d.ph)}"`:''}>${esc(v)}</textarea>`;
+  if(t==='tags')return lab+`<div class="tagpick">${d.opts.map(o=>`<label class="tp"><input type="checkbox" name="${d.k}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}><span>${esc(o)}</span></label>`).join('')}</div>`;
   if(t==='select')return lab+`<select id="${id}" name="${d.k}">${d.opts.map(o=>`<option ${o===(v||'')?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   if(t==='ref'){
     let list=live(d.ref);if(d.active)list=list.filter(x=>!x.done||x.id===v);
@@ -299,7 +320,7 @@ function fieldHtml(d,v){
   if(t==='multi'){
     const list=pkList();
     if(!list.length)return lab+`<div class="warn">作付がまだありません。「台帳」で圃場・品目・作付を登録してください。</div>`;
-    formCtx.pk=(v||[]).slice();formCtx.pkAll=false;formCtx.pkQ='';
+    formCtx.pk=(v||[]).slice();formCtx.pkAll=false;formCtx.pkQ='';formCtx.pkOpt=!d.req;
     return `<div id="pkwrap" data-k="${d.k}">${pkHtml()}</div>`;
   }
   if(t==='photos')return `<div class="ph" id="phbox">${phBox()}</div><div class="row"><label class="btn">撮影する<input type="file" accept="image/*" capture="environment" data-photo hidden></label><label class="btn">写真を選ぶ<input type="file" accept="image/*" multiple data-photo hidden></label></div>`;
@@ -324,7 +345,7 @@ function pkList(){const lu={};live('records').forEach(r=>{const t=(r.date||'')+(
 const PK_SHOW=5;
 const kana=t=>(t||'').replace(/[\u3041-\u3096]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60)).normalize('NFKC').toLowerCase();
 function pkHtml(){const c=formCtx,list=pkList();
-  return `<label>作付 <span style="color:var(--red)">必須</span>　<span id="pkcount">${pkCount()}</span></label>
+  return `<label>作付 ${c.pkOpt?'<span class="mut" style="font-weight:400">（任意）</span>':'<span style="color:var(--red)">必須</span>'}　<span id="pkcount">${pkCount()}</span></label>
     ${list.length>PK_SHOW?`<div class="pkbar"><input type="search" data-pkq placeholder="絞り込み（圃場名・品目）" value="${esc(c.pkQ)}" autocomplete="off"></div>`:''}
     <div id="pkchips">${pkChips()}</div>`}
 const pkCount=()=>formCtx.pk.length?`<b style="color:var(--ink)">${formCtx.pk.length}件選択中</b>`+(formCtx.pk.length>1&&RT[formCtx.type]&&RT[formCtx.type].defs.some(d=>d.split)?'（数量は合計を入れると、作付の面積で分けて記録します）':''):'複数選べます';
@@ -370,7 +391,7 @@ function collect(){
     const t=d.t||'text';let val;
     if(t==='photos'){out[d.k]=formCtx.photoIds.slice();return}
     if(t==='famic'||t==='std'||t==='phi')return;
-    if(t==='checks'){out[d.k]=[...f.querySelectorAll(`input[name="${d.k}"]:checked`)].map(e=>e.value);if(d.req&&!out[d.k].length){miss.push(d.l);missEl.push(f.querySelector(`input[name="${d.k}"]`))}return}
+    if(t==='checks'||t==='tags'){out[d.k]=[...f.querySelectorAll(`input[name="${d.k}"]:checked`)].map(e=>e.value);if(d.req&&!out[d.k].length){miss.push(d.l);missEl.push(f.querySelector(`input[name="${d.k}"]`))}return}
     if(t==='multi')val=(formCtx.pk||[]).slice();
     else if(t==='check')val=f.elements[d.k].checked;
     else if(t==='number'){const s=f.elements[d.k].value;val=s===''?'':Number(s)}
@@ -393,6 +414,7 @@ function recordForm(type,rec,dup){
   if(dup){delete base.id;base.date=today();base.plantingIds=[rec.plantingId];base.photoIds=[]}
   else if(!rec&&sub.planting)base.plantingIds=[sub.planting];
   const np=RT[type].noPlanting;
+  if(RT[type].diary)return diaryForm(rec,dup);
   if(type==='ship'&&isNew&&!rec&&last.shipToId)base.itemId=last.shipToId;
   const defs=[{k:'date',l:'日付',t:'date',req:1}].concat(np?[]:[
     isNew?{k:'plantingIds',l:'作付',t:'multi',ref:'plantings',req:1}:{k:'plantingId',l:'作付',t:'ref',ref:'plantings',active:1,req:1}])
@@ -415,7 +437,26 @@ function recordForm(type,rec,dup){
     },
     onDelete:isNew?null:()=>removeItem('records',rec.id)});
 }
+const hasPl=(r,pid)=>r.plantingId===pid||(r.plantingIds||[]).includes(pid);
+const pShort=pid=>{const p=byId('plantings',pid);if(!p)return '';const f=byId('fields',p.fieldId),c=byId('crops',p.cropId);return (f?f.name:'')+'｜'+(c?c.name:'')};
+function diaryForm(rec,dup){const isNew=!rec||dup;
+  const base=rec?Object.assign({},rec):{date:today(),plantingIds:sub.planting?[sub.planting]:[]};
+  if(rec&&!base.plantingIds)base.plantingIds=rec.plantingId?[rec.plantingId]:[];
+  if(dup){delete base.id;base.date=today();base.photoIds=[]}
+  const defs=[{k:'date',l:'日付',t:'date',req:1},{k:'plantingIds',l:'作付',t:'multi',ref:'plantings'}].concat(RT.diary.defs,[{k:'photoIds',l:'写真',t:'photos'}]);
+  openForm({title:isNew?'栽培日記を書く':'栽培日記の修正',defs,values:base,submitLabel:'記録する',type:'diary',recId:isNew?null:rec.id,
+    onSave:v=>{const ids=(v.plantingIds||[]).filter(Boolean);const r=Object.assign({},isNew?{}:rec,v,{type:'diary',plantingIds:ids,plantingId:ids[0]||''});upsert('records',r);toast('日記を記録しました')},
+    onDelete:isNew?null:()=>removeItem('records',rec.id)})}
+function diaryItem(r,showP,noDate){const ph=r.photoIds||[],yr=(r.date||'').slice(0,4),d=r.date?(yr!==String(new Date().getFullYear())?yr+'/':'')+fmtMD(r.date):'';
+  const pls=(r.plantingIds||(r.plantingId?[r.plantingId]:[])).map(pShort).filter(Boolean);
+  return `<button class="item diary" data-act="editRec" data-id="${r.id}"><div class="dh"><span class="dicon">${DIARY_ICON}</span>${noDate?'<span>日記</span>':`<span class="d">${esc(d)}</span>`}${(r.weather||[]).map(w=>`<span class="wx">${esc(w.split(' ')[0])}</span>`).join('')}${r.temp!==''&&r.temp!=null?`<span class="pl">${esc(r.temp)}℃</span>`:''}</div>
+    <div class="db">${esc(r.body||'')}</div>
+    ${(r.labels||[]).length||(showP&&pls.length)?`<div class="dl">${(r.labels||[]).map(x=>`<span class="lb">${esc(x)}</span>`).join('')}${showP?pls.map(x=>`<span class="pl">${esc(x)}</span>`).join(''):''}</div>`:''}
+    ${ph.length?`<div class="dph">${ph.slice(0,4).map(id=>thumbs[id]?`<img src="${thumbs[id]}" alt="">`:'').join('')}${ph.length>4?`<span class="n">+${ph.length-4}</span>`:''}</div>`:r.photoDel?`<div class="mut" style="font-size:12px">写真${r.photoDel}枚 削除済み</div>`:''}
+    ${r.by&&db.meta.drive&&db.meta.drive.shared?`<div class="mut" style="font-size:12px">入力：${esc(r.by)}</div>`:''}</button>`}
+const DIARY_ICON='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v15a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8h7M8 12h7M8 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 function recItem(r,showP){
+  if(r.type==='diary')return diaryItem(r,showP);
   const t=RT[r.type]||{label:r.type,tag:''};
   const ph=r.photoIds||[],th=ph.find(id=>thumbs[id]);
   const yr=(r.date||'').slice(0,4),d=r.date?(yr!==String(new Date().getFullYear())?yr+'/':'')+fmtMD(r.date):'';
@@ -521,7 +562,7 @@ function harvestReady(pid){let best=null;
 const yr=d=>d?+String(d).slice(0,4):null;
 const dAdd=(d,n)=>{const t=new Date(d+'T00:00:00');t.setDate(t.getDate()+n);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
 const dDiff=(a,b)=>Math.round((new Date(a+'T00:00:00')-new Date(b+'T00:00:00'))/864e5);
-const pRecs=pid=>live('records').filter(r=>r.plantingId===pid&&r.date).sort((a,b)=>a.date.localeCompare(b.date)||(a.updatedAt||'').localeCompare(b.updatedAt||''));
+const pRecs=pid=>live('records').filter(r=>hasPl(r,pid)&&r.date).sort((a,b)=>a.date.localeCompare(b.date)||(a.updatedAt||'').localeCompare(b.updatedAt||''));
 function plantYear(p){if(p.start)return yr(p.start);const m=(p.season||'').match(/(20\d\d)/);if(m)return +m[1];const rs=pRecs(p.id);if(rs.length)return yr(rs[0].date);return yr(p.updatedAt)||new Date().getFullYear()}
 const seasonKey=p=>(p.season||'').replace(/20\d\d|令和\s*\d+|R\d+|年度|年|\s/g,'');
 const cropOf=p=>byId('crops',p.cropId)||{};
@@ -539,7 +580,7 @@ function alignOf(p,q){const a=anchors(p),b=anchors(q);
   const n=plantYear(p)-plantYear(q);return {kind:'暦',years:n}}
 const shiftDate=(al,d)=>al.kind==='暦'?(yr(d)+al.years)+d.slice(4):dAdd(al.cur,dDiff(d,al.prev));
 const FC_TYPES=['work','pesticide','fertilizer','harvest'];
-const recKey=r=>r.type==='harvest'?'harvest':r.type+'|'+(r.itemId||'');
+const recKey=r=>r.type==='harvest'?'harvest':r.type==='diary'?'diary|'+r.id:r.type+'|'+(r.itemId||'');
 function keyed(rs){const n={};return rs.map(r=>{const k=recKey(r);n[k]=(n[k]||0)+1;return {r,k,i:n[k]}})}
 /* 前年の記録から、今年まだ行っていない作業の目安日 */
 function forecast(p){const q=prevPlanting(p);if(!q||p.done)return null;const al=alignOf(p,q);
@@ -553,8 +594,13 @@ function fcRow(x,p,showP){const t=today(),late=x.date<t;
   return `<div class="item fc"><div class="tx"><div class="t"><span class="d ${late?'late':''}">${fmtMD(x.date)}${x.date===t?'（今日）':late?'（過ぎています）':''}</span>${esc(x.label)}</div>
     <div class="s">${showP?esc(plantingLabel(p))+'　':''}前年 ${fmtMD(x.r.date)}${x.r.type==='pesticide'&&x.r.dilution?'　'+esc(x.r.dilution)+'倍':''}${x.r.type==='fertilizer'&&x.r.amount!=null&&x.r.amount!==''?'　'+esc(x.r.amount)+esc(x.r.unit||''):''}</div></div>
     <button class="sm" data-act="fcRec" data-id="${x.r.id}" data-pid="${p.id}">記録する</button></div>`}
+function prevMemos(p){const q=prevPlanting(p);if(!q||p.done)return [];const al=alignOf(p,q);
+  return pRecs(q.id).filter(r=>r.type==='diary'&&(r.labels||[]).includes('来年へのメモ')).map(r=>({r,date:shiftDate(al,r.date),memo:1}))}
+function memoRow(x,p,showP){const t=today(),near=x.date>=dAdd(t,-7)&&x.date<=dAdd(t,14);
+  return `<div class="item fc memo ${near?'near':''}"><div class="tx"><div class="t"><span class="d">${fmtMD(x.date)}ごろ</span>去年の今ごろのメモ</div>
+    <div class="s">${showP?esc(plantingLabel(p))+'　':''}${esc((x.r.body||'').slice(0,120))}（前年 ${fmtMD(x.r.date)}）</div></div></div>`}
 function homeForecast(){const t=today(),out=[];
-  live('plantings').filter(p=>!p.done).forEach(p=>{const f=forecast(p);if(!f)return;f.items.filter(x=>x.date>=dAdd(t,-7)&&x.date<=dAdd(t,14)).forEach(x=>out.push([x,p]))});
+  live('plantings').filter(p=>!p.done).forEach(p=>{const f=forecast(p);if(!f)return;f.items.concat(prevMemos(p)).filter(x=>x.date>=dAdd(t,-7)&&x.date<=dAdd(t,14)).forEach(x=>out.push([x,p]))});
   out.sort((a,b)=>a[0].date.localeCompare(b[0].date));return out.slice(0,8)}
 function sumOf(p){const rs=pRecs(p.id),hv={},o={hv:'',first:'',pest:0,fert:0,hours:0,work:0};
   rs.forEach(r=>{if(r.type==='harvest'){if(!o.first)o.first=r.date;if(typeof r.amount==='number')hv[r.unit||'']=(hv[r.unit||'']||0)+r.amount}
@@ -585,7 +631,7 @@ function newFromPrev(p){const y=new Date().getFullYear(),dy=y-plantYear(p);
 
 /* その作付の定植日（定植の記録の最も早い日） */
 function plantDate(pid){let d=null;live('records').forEach(r=>{if(r.type==='work'&&r.plantingId===pid&&r.date){const t=byId('tasks',r.itemId);if(t&&t.kind==='定植'&&(!d||r.date<d))d=r.date}});return d}
-const isNursery=r=>{if(!r.plantingId||!r.date)return false;const t=r.type==='work'&&byId('tasks',r.itemId);if(t&&t.kind==='定植')return false;const d=plantDate(r.plantingId);return !!d&&r.date<d};
+const isNursery=r=>{if(!r.plantingId||!r.date||r.type==='diary')return false;const t=r.type==='work'&&byId('tasks',r.itemId);if(t&&t.kind==='定植')return false;const d=plantDate(r.plantingId);return !!d&&r.date<d};
 const selPids=()=>{if($('#pkwrap'))return (formCtx.pk||[]).slice();const s=$('#frm')&&$('#frm').elements.plantingId;return s&&s.value?[s.value]:[]};
 const chkHtml=(pid,c)=>`<div class="std ${c.warn.length?'ng':''}"><b>${esc(plantingLabel(byId('plantings',pid)))}</b>${c.crops?`<div class="cr">登録上の作物名：${esc(c.crops)}</div>`:''}
   <ul>${c.warn.map(x=>`<li class="w">${esc(x)}</li>`).join('')}${c.info.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
@@ -685,33 +731,46 @@ function backupWarn(){
   if(n&&(!le||Date.now()-new Date(le).getTime()>30*864e5))return `<div class="warn">${le?'最後の書き出しから30日以上たっています。':'まだ一度もデータを書き出していません。'}「データ」→「バックアップ・読み込み」から書き出してください。<button class="sm wbtn" data-act="goBackup">バックアップ・読み込みを開く</button></div>`;
   return '';
 }
-const APP_VER='試作5（2026年11月28日）';
+const APP_VER='試作6（2026年11月30日）';
 const recOff=k=>!!((db.meta.off||{})[k]);
 const recOn=k=>!recOff(k)&&!(RT[k].rice&&!hasRice());
 const hasRice=()=>live('crops').some(c=>{const it=cmItemFor(c.name);return it&&it.name==='米'});
-const addBtns=inPl=>`<div class="row">${Object.keys(RT).filter(k=>!RT[k].small).map(k=>`<button class="pri big" data-act="newRec" data-type="${k}">＋ ${RT[k].label}</button>`).join('')}</div>
+const addBtns=inPl=>`<div class="row">${Object.keys(RT).filter(k=>!RT[k].small&&!RT[k].diary).map(k=>`<button class="pri big" data-act="newRec" data-type="${k}">＋ ${RT[k].label}</button>`).join('')}</div>
+  ${recOn('diary')?`<button class="diarybtn" data-act="newRec" data-type="diary">${DIARY_ICON}<span>＋ 栽培日記を書く</span></button>`:''}
   <div class="row" style="margin-top:8px">${Object.keys(RT).filter(k=>RT[k].small&&recOn(k)&&!(inPl&&RT[k].noPlanting)).map(k=>`<button class="sm" data-act="newRec" data-type="${k}">＋ ${RT[k].label}</button>`).join('')}</div>`;
 function vHome(){
   const recs=sortedRecs().slice(0,8);
   const due=recOff('check')?[]:maintDue();
   return (live('fields').length?'':`<div class="okmsg">はじめての方は、<a href="tsukaikata.html">使い方</a>の「最初の準備」から始めてください（家庭菜園の方は<a href="kantan.html">かんたんな使い方</a>）。いつも使う端末では、ホーム画面に追加してください。</div>`)+backupWarn()+oldNotice()+(due.length?`<div class="warn">点検の時期です：${due.map(([m,i])=>esc(m.name)+'（'+fmtMD(i.next)+'）').join('、')}</div>`:'')+`<h2>記録する</h2>`+addBtns()
     +(live('plantings').length?'':'<div class="warn">最初に「台帳」で圃場・品目・作付を登録してください。農薬・肥料・作業者は、記録の入力中に追加できます。</div>')
-    +(()=>{const fc=homeForecast();return fc.length?`<h2>作業の目安</h2><p class="mut">前年の記録から、この先2週間の作業の目安です。</p>`+fc.map(([x,p])=>fcRow(x,p,true)).join(''):''})()
+    +(()=>{const fc=homeForecast();return fc.length?`<h2>作業の目安</h2><p class="mut">前年の記録から、この先2週間の作業の目安です。</p>`+fc.map(([x,p])=>x.memo?memoRow(x,p,true):fcRow(x,p,true)).join(''):''})()
     +`<h2>最近の記録</h2>`+(recs.length?recs.map(r=>recItem(r,true)).join(''):'<p class="mut">記録はまだありません。</p>')
     +`<p class="homefoot"><a href="kantan.html">かんたんな使い方</a>｜<a href="tsukaikata.html">使い方</a>｜<a href="privacy.html">プライバシーポリシー・利用条件</a></p>`;
 }
-function vRecords(){
-  let recs=sortedRecs();if(sub.type)recs=recs.filter(r=>r.type===sub.type);if(sub.planting)recs=recs.filter(r=>r.plantingId===sub.planting);
+function recFilter(){let recs=sortedRecs();if(sub.type)recs=recs.filter(r=>r.type===sub.type);if(sub.planting)recs=recs.filter(r=>hasPl(r,sub.planting));
+  const q=(sub.q||'').trim().toLowerCase();if(q)recs=recs.filter(r=>[recSummary(r),r.memo,r.body,(r.labels||[]).join(' '),plantingLabel(byId('plantings',r.plantingId)),(RT[r.type]||{}).label].join(' ').toLowerCase().includes(q));
+  return recs}
+const WD='日月火水木金土';
+function recListHtml(recs){if(!recs.length)return '<p class="mut">該当する記録はありません。</p>';
+  if(!sub.byDay)return recs.map(r=>recItem(r,true)).join('');
+  const days={};recs.forEach(r=>(days[r.date||'']=days[r.date||'']||[]).push(r));
+  return Object.keys(days).sort((a,b)=>b.localeCompare(a)).map(d=>{const rs=days[d],di=rs.filter(r=>r.type==='diary'),ot=rs.filter(r=>r.type!=='diary');
+    const dt=d?new Date(d+'T00:00:00'):null;
+    return `<div class="day"><div class="dayh">${dt?`${dt.getFullYear()!==thisYear()?dt.getFullYear()+'年':''}${dt.getMonth()+1}月${dt.getDate()}日（${WD[dt.getDay()]}）`:'日付なし'}</div>
+      ${di.map(r=>diaryItem(r,true,1)).join('')}${ot.map(r=>recItem(r,true)).join('')}</div>`}).join('')}
+function vRecords(){const recs=recFilter();
   const types=Object.keys(RT).filter(k=>recOn(k)||live('records').some(r=>r.type===k));
-  return `<h2>記録の一覧　<span class="mut" style="font-weight:400">${recs.length}件</span></h2>
+  return `<h2>記録の一覧　<span class="mut" style="font-weight:400" id="recCount">${recs.length}件</span></h2>
     <select data-chg="planting"><option value="">すべての作付</option>${live('plantings').map(p=>`<option value="${p.id}" ${sub.planting===p.id?'selected':''}>${esc(plantingLabel(p))}</option>`).join('')}</select>
-    <div class="tabs" style="margin-top:8px"><button class="tab ${!sub.type?'on':''}" data-act="recType" data-k="">すべて</button>${types.map(k=>`<button class="tab ${sub.type===k?'on':''}" data-act="recType" data-k="${k}">${RT[k].label}</button>`).join('')}</div>
-    <p class="mut">押すと修正・複製・削除ができます。</p>`+recs.map(r=>recItem(r,true)).join('');
+    <div class="tabs" style="margin-top:8px"><button class="tab ${!sub.type?'on':''}" data-act="recType" data-k="">すべて</button>${types.map(k=>`<button class="tab ${sub.type===k?'on':''} ${k==='diary'?'dtab':''}" data-act="recType" data-k="${k}">${RT[k].label}</button>`).join('')}</div>
+    <div class="frow" style="margin-top:8px;align-items:center"><div class="fc" style="flex:2"><input type="search" id="recQ" placeholder="ことばで探す（例：アブラムシ）" value="${esc(sub.q||'')}"></div>
+      <div class="fc" style="flex:0 0 auto"><button class="sm ${sub.byDay?'on':''}" data-act="byDay">${sub.byDay?'一件ずつ見る':'日ごとに見る'}</button></div></div>
+    <p class="mut">押すと修正・複製・削除ができます。</p><div id="recList">${recListHtml(recs)}</div>`;
 }
 function vPlantings(){
   const ps=live('plantings');if(!ps.length)return '<h2>作付</h2><div class="warn">作付がまだありません。「台帳」で登録してください。</div>';
   if(!sub.planting||!ps.find(p=>p.id===sub.planting))sub.planting=(ps.find(p=>!p.done)||ps[0]).id;
-  const p=byId('plantings',sub.planting),recs=sortedRecs().filter(r=>r.plantingId===p.id);
+  const p=byId('plantings',sub.planting),recs=sortedRecs().filter(r=>hasPl(r,p.id));
   const hv={},pc={};
   recs.forEach(r=>{if(r.type==='harvest'&&typeof r.amount==='number')hv[r.unit||'']=(hv[r.unit||'']||0)+r.amount;if(r.type==='pesticide')pc[r.itemId]=(pc[r.itemId]||0)+1});
   const hvs=Object.keys(hv).map(u=>Math.round(hv[u]*100)/100+u).join('、');
@@ -722,7 +781,8 @@ function vPlantings(){
     ${Object.keys(pc).map(id=>`<tr><th>${esc(refLabel('pesticides',byId('pesticides',id)))}</th><td class="n">${pc[id]}回</td></tr>`).join('')}</table></div>`
     +addBtns(true)
     +(()=>{const f=forecast(p);if(!f)return '';const t=today(),it=f.items.filter(x=>x.date>=dAdd(t,-30)).slice(0,6);
-      return `<h2>作業の目安</h2><p class="mut">${plantYear(f.q)}年の記録から（${esc(alText(f.al))}）。今年まだ記録していない作業を表示します。</p>`+(it.length?it.map(x=>fcRow(x,p,false)).join(''):'<p class="mut">前年の記録にある作業は、すべて記録済みです。</p>')})()
+      return `<h2>作業の目安</h2><p class="mut">${plantYear(f.q)}年の記録から（${esc(alText(f.al))}）。今年まだ記録していない作業を表示します。</p>`+(it.length?it.map(x=>fcRow(x,p,false)).join(''):'<p class="mut">前年の記録にある作業は、すべて記録済みです。</p>')
+      +(m=>m.length?'<h3>去年の「来年へのメモ」</h3>'+m.map(x=>memoRow(x,p,false)).join(''):'')(prevMemos(p))})()
     +vCompare(p)
     +(plantYear(p)<new Date().getFullYear()?`<button data-act="newFromPrev" data-id="${p.id}" style="width:100%;margin-top:10px">この作付をもとに今年の作付を作る</button>`:'')
     +`<h3>作業の履歴（新しい順）</h3>`+(recs.length?recs.map(r=>recItem(r,false)).join(''):'<p class="mut">この作付の記録はまだありません。</p>');
@@ -783,7 +843,7 @@ function vSettings(){const off=db.meta.off||{};
   return `<h2>設定</h2>
     <label for="farmName2">農場名・生産者名</label><input id="farmName2" data-chg="farm" value="${esc(db.meta.farmName)}" placeholder="画面の上と帳票に表示します">
     <h3>使う記録・台帳</h3><p class="mut">使わないものをオフにすると、記録や台帳のボタンが表示されなくなります。記録済みのデータは消えません。</p>
-    ${['ship','dry','check'].map(k=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${RT[k].label}${k==='dry'&&!hasRice()?'<span class="mut" style="font-size:13px">（品目に米がないときは表示しません）</span>':''}</label>`).join('')}
+    ${['diary','ship','dry','check'].map(k=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${k==='diary'?'栽培日記':RT[k].label}${k==='dry'&&!hasRice()?'<span class="mut" style="font-size:13px">（品目に米がないときは表示しません）</span>':''}</label>`).join('')}
     ${[['stockP','農薬の在庫'],['stockF','肥料等の在庫']].map(([k,l])=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${l}</label>`).join('')}
     <h3>バージョン情報</h3><div class="card"><table><tr><th>アプリ</th><td>栽培ノート</td></tr><tr><th>版</th><td>${APP_VER}</td></tr>
     <tr><th>農薬の登録情報</th><td>${esc(famicMetaText())}</td></tr></table></div>
@@ -981,14 +1041,14 @@ function merge(inc){let add=0,upd=0;
   if(!db.meta.farmName&&inc.meta&&inc.meta.farmName)db.meta.farmName=inc.meta.farmName;dedupTasks();return{add,upd}}
 /* ---------- 帳票（Excel・印刷） ---------- */
 const REPORTS=[['all','生産記録（作付別）'],['work','作業記録（播種・定植を含む）'],['pesticide','農薬使用記録'],['fertilizer','施肥記録'],['harvest','収穫・出荷記録'],
-  ['dry','乾燥調製・保管記録（米）'],['stockSum','在庫一覧'],['stockLog','在庫の記録'],['fields','圃場台帳'],['machines','機械・設備台帳'],['check','点検・清掃記録']];
+  ['dry','乾燥調製・保管記録（米）'],['stockSum','在庫一覧'],['stockLog','在庫の記録'],['fields','圃場台帳'],['machines','機械・設備台帳'],['check','点検・清掃記録'],['diary','栽培日記']];
 const PEST_PRESETS={law:['農薬取締法の記帳項目',['日付','圃場','品目','農薬の名称','希釈倍数','使用量（10a当たり）']],
   jgap:['JGAP',['日付','段階','圃場','品目','農薬の名称','有効成分','対象病害虫・雑草','希釈倍数','散布液量(L/10a)','使用量（10a当たり）','使った薬量','薬量の単位','登録の使い方','使用時期の基準','防除機','作業者']],
   gh:['GH評価制度',['日付','圃場','品目','農薬の名称','有効成分','対象病害虫・雑草','希釈倍数','使用量（10a当たり）','使用時期の基準','作業者','防除機','天候','風','散布終了時刻']],
   all:['すべての列',null]};
 const pf=r=>{const p=byId('plantings',r.plantingId)||{};return{p,f:byId('fields',p.fieldId)||{},c:byId('crops',p.cropId)||{}}};
 const nm=(c,id)=>(byId(c,id)||{}).name||'';
-function repRecs(type,o){return live('records').filter(r=>(!type||[].concat(type).includes(r.type))&&(!o.from||r.date>=o.from)&&(!o.to||r.date<=o.to)&&(!o.pid||r.plantingId===o.pid))
+function repRecs(type,o){return live('records').filter(r=>(!type||[].concat(type).includes(r.type))&&(!o.from||r.date>=o.from)&&(!o.to||r.date<=o.to)&&(!o.pid||hasPl(r,o.pid)))
   .sort((a,b)=>(a.date||'').localeCompare(b.date||'')||plantingLabel(byId('plantings',a.plantingId)).localeCompare(plantingLabel(byId('plantings',b.plantingId)),'ja'))}
 function pestTiming(r){const pest=byId('pesticides',r.itemId),p=byId('plantings',r.plantingId);if(!pest||!pest.famic||!p)return '';
   return [...new Set(pickRows(pestRows(pest,p)||[],r.use,r.target).map(x=>x.r.timing).filter(Boolean))].join('／')}
@@ -1025,6 +1085,7 @@ function reportData(kind,o){
   if(kind==='machines')return R(['用途','名称','点検の頻度(日)','最後の点検','次回の目安'],
     live('machines').slice().sort((a,b)=>(a.use||'').localeCompare(b.use||'','ja')||(a.name||'').localeCompare(b.name||'','ja')).map(x=>{const m=maintInfo(x);return [x.use,x.name,x.interval,m.last||'',m.next||'']}));
   if(kind==='check')return R(['日付','機械・設備','用途','内容','作業者','メモ'],repRecs('check',{from:o.from,to:o.to}).map(r=>{const m=byId('machines',r.itemId)||{};return [r.date,m.name,m.use,(r.content||[]).join('・'),nm('workers',r.workerId),r.memo]}));
+  if(kind==='diary')return R(['日付','作付','天気','気温(℃)','ラベル','日記','写真枚数','入力者'],repRecs('diary',o).map(r=>[r.date,(r.plantingIds||[]).map(pid=>plantingLabel(byId('plantings',pid))).join('、'),(r.weather||[]).map(w=>w.split(' ').pop()).join('・'),r.temp,(r.labels||[]).join('・'),r.body,(r.photoIds||[]).length||'',r.by]));
   return R([],[])}
 const repOpt=()=>{const y=new Date().getFullYear();return Object.assign({kind:'pesticide',from:y+'-01-01',to:y+'-12-31',pid:'',cols:'jgap'},sub.rep||{})};
 const repTitle=k=>(REPORTS.find(x=>x[0]===k)||['',''])[1];
@@ -1051,15 +1112,18 @@ async function exportXlsx(o0,fname){const X=await loadXLSX(),o=o0||repOpt(),wb=X
   download(fname||'栽培ノート帳票_'+stamp()+'.xlsx',buf,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')}
 
 function csvText(){
-  const head=['日付','種類','作業','作業時間(h)','人数','圃場','品目','品種','作期','作付メモ','栽培区分','資材名','登録番号','有効成分','希釈倍数','散布液量(L/10a)','使った薬量','薬量の単位','数量','単位','施用面積(a)','対象病害虫・雑草','方法','機械','天候','風','散布終了時刻','登録の使い方','収穫ロット','段階','場所','出荷先','規格・等級','調製ロット','仕上がり水分(%)','用途区分','保管場所','点検内容','種苗の入手','種苗の購入先','種苗のロット','採種・育苗','種子消毒','種苗の数量','株間・密度','作業者','メモ','写真枚数'];
+  const head=['日付','種類','作業','作業時間(h)','人数','圃場','品目','品種','作期','作付メモ','栽培区分','資材名','登録番号','有効成分','希釈倍数','散布液量(L/10a)','使った薬量','薬量の単位','数量','単位','施用面積(a)','対象病害虫・雑草','方法','機械','天候','風','散布終了時刻','登録の使い方','収穫ロット','段階','場所','出荷先','規格・等級','調製ロット','仕上がり水分(%)','用途区分','保管場所','点検内容','種苗の入手','種苗の購入先','種苗のロット','採種・育苗','種子消毒','種苗の数量','株間・密度','作業者','メモ','写真枚数','天気（日記）','気温（日記）','ラベル（日記）','日記'];
   const q=v=>{v=v==null?'':String(v);return /[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   const rows=sortedRecs().reverse().map(r=>{const p=byId('plantings',r.plantingId)||{},f=byId('fields',p.fieldId)||{},c=byId('crops',p.cropId)||{},it=(itemCol(r.type)&&byId(itemCol(r.type),r.itemId))||{};
     return [r.date,(RT[r.type]||{}).label,r.type==='work'||r.type==='check'?it.name:'',r.hours,r.people,f.name,c.name,c.variety,p.season,p.varietyNote,p.type,r.type==='pesticide'||r.type==='fertilizer'?it.name:'',it.regNo,it.ingredient,r.dilution,r.sprayVol,r.usedQty,r.usedUnit,r.amount,r.type==='pesticide'?'':r.unit,r.area,r.target,r.method,
-      (byId('machines',r.machineId)||{}).name,r.weather,r.wind,r.endTime,r.use?r.use.split('|').filter(Boolean).join('・'):'',r.lot,isNursery(r)?'育苗期':'',r.place,r.type==='ship'?it.name:'',r.grade,r.dryLot,r.moisture,r.use2,r.storage,(r.content||[]).join('・'),r.seedSrc,r.seedFrom,r.seedLot,r.selfInfo,r.seedTreat,r.seedQty,r.spacing,(byId('workers',r.workerId)||{}).name,r.memo,(r.photoIds||[]).length||''].map(q).join(',')});
+      (byId('machines',r.machineId)||{}).name,r.weather,r.wind,r.endTime,r.use?r.use.split('|').filter(Boolean).join('・'):'',r.lot,isNursery(r)?'育苗期':'',r.place,r.type==='ship'?it.name:'',r.grade,r.dryLot,r.moisture,r.use2,r.storage,(r.content||[]).join('・'),r.seedSrc,r.seedFrom,r.seedLot,r.selfInfo,r.seedTreat,r.seedQty,r.spacing,(byId('workers',r.workerId)||{}).name,r.memo,(r.photoIds||[]).length||'',(r.weather||[]).map(w=>w.split(' ').pop()).join('・'),r.temp,(r.labels||[]).join('・'),r.body].map(q).join(',')});
   return '﻿'+[head.join(',')].concat(rows).join('\r\n');
 }
 
 /* ---------- 操作 ---------- */
+function recSearch(el){sub.q=el.value;const recs=recFilter(),l=$('#recList'),c=$('#recCount');if(l)l.innerHTML=recListHtml(recs);if(c)c.textContent=recs.length+'件'}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='recQ'&&!e.isComposing)recSearch(e.target)});
+document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='recQ')recSearch(e.target)});
 const ACT={
   nav:e=>{view=e.dataset.v;if(view==='records')sub.planting='';if(view==='data'&&e.closest('#nav'))sub.dpage='';render();window.scrollTo(0,0)},
   newRec:e=>recordForm(e.dataset.type),
@@ -1068,6 +1132,7 @@ const ACT={
   dupRec:e=>{const r=byId('records',e.dataset.id);closeForm(true);recordForm(r.type,r,true)},
   masterTab:e=>{sub.master=e.dataset.k;render()},
   recType:e=>{sub.type=e.dataset.k;render()},
+  byDay:()=>{sub.byDay=!sub.byDay;render()},
   settings:()=>{if(view==='settings'){view=sub.prevView||'home'}else{sub.prevView=view;view='settings'}render();window.scrollTo(0,0)},
   fcRec:e=>{const r=byId('records',e.dataset.id);if(!r)return;const b=Object.assign({},r,{plantingId:e.dataset.pid});delete b.splitOf;delete b.lot;delete b.memo;recordForm(r.type,b,true)},
   drvSave:()=>drvRun('ドライブに保存しています',async()=>{const d=drv(),t=driveText();let f=null;
