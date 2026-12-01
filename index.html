@@ -122,6 +122,13 @@ button:disabled{opacity:.4;cursor:not-allowed}
 button.sm.on{background:var(--g2);border-color:var(--g);color:var(--g)}
 .tab.dtab{background:#fbf6ea;border-color:#e6cf9a;color:#7a4f16}.tab.dtab.on{background:#f3e6c8;border:2px solid #c9a46a}
 .memo{background:#fffaf0;border-left:4px solid #c9a46a}.memo.near{border-left-color:#b8860b}
+#regModal{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}#regModal[hidden]{display:none}
+.regsheet{background:#f6f8f5;width:100%;max-width:760px;max-height:94vh;overflow:auto;border-radius:14px 14px 0 0;padding:12px 16px}
+.reghd{display:flex;justify-content:space-between;align-items:center;position:sticky;top:-12px;background:#f6f8f5;padding:6px 0;z-index:1}
+.regrow{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px;line-height:1.6}
+.regrow .rh{font-weight:700;font-size:15px;color:var(--g)}.regrow .rh span{font-weight:400;color:var(--ink);margin-left:8px}
+.regrow .k{display:inline-block;color:var(--mut);font-size:12px;margin-right:6px}
+.itemrow{display:flex;gap:6px;align-items:stretch}.itemrow .item{flex:1;min-width:0}.itemrow .regbtn{flex:0 0 auto;margin:0 0 8px;align-self:stretch}
 .homefoot{text-align:center;font-size:14px;margin:24px 0 8px;color:var(--mut)}.homefoot a{color:var(--g);white-space:nowrap}
 .btnlink{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--g);text-decoration:none;background:#fff}
 .wbtn{display:block;margin-top:8px;background:#fff;color:var(--warn);border-color:#e3b46a}
@@ -252,11 +259,17 @@ const RT={
   pesticide:{label:'農薬使用',tag:'',defs:[
     {k:'itemId',l:'農薬',t:'ref',ref:'pesticides',add:1,req:1},
     {k:'_std',t:'std'},
-    {k:'dilution',l:'希釈倍数（倍）',t:'number',row:'p1'},
-    {k:'sprayVol',l:'散布液量 L/10a',t:'number',row:'p1'},
+    {k:'mode',l:'まき方',t:'radio',opts:[['dil','薄めてまく'],['raw','薄めずにまく']]},
+    {k:'dilution',l:'希釈倍数（倍）',t:'number',row:'p1',cond:'dil'},
+    {k:'sprayVol',l:'散布液量 L/10a',t:'number',row:'p1',cond:'dil'},
+    {k:'rawBasis',l:'使用量の基準',t:'select',opts:['10a当たり','1箱当たり','1株当たり','100m³当たり','全量'],cond:'raw'},
+    {k:'rawQty',l:'使用量',t:'number',row:'p4',cond:'rawq'},
+    {k:'rawUnit',l:'単位',t:'select',opts:['kg','g','L','mL','個','本','袋'],row:'p4',s:1,cond:'rawq'},
+    {k:'rawCount',l:'箱数',t:'number',cond:'rawn'},
+    {k:'amountNote',l:'使用量のメモ（例：1袋を株元に散布）',cond:'rawall'},
     {k:'usedQty',l:'使った薬量（製品の量）',t:'number',row:'p3',split:1},
     {k:'usedUnit',l:'単位',t:'select',opts:['mL','L','g','kg','袋','本'],row:'p3',s:1},
-    {k:'amount',l:'使用量（10a当たり。希釈しない場合）'},
+    {k:'_calc',t:'calc'},
     {k:'target',l:'対象の病害虫・雑草',list:'tglist'},
     {k:'machineId',l:'防除機',t:'ref',ref:'machines',add:1},
     {k:'place',l:'場所（育苗ハウスなど）',cond:'nursery'},
@@ -314,6 +327,8 @@ function fieldHtml(d,v){
   const t=d.t||'text',id='f_'+d.k,lab=`<label for="${id}">${esc(d.l)}${d.req?' <span style="color:var(--red)">必須</span>':''}</label>`;
   if(t==='check')return `<label class="chk"><input type="checkbox" name="${d.k}" ${v?'checked':''}>${esc(d.l)}</label>`;
   if(t==='textarea')return lab+`<textarea id="${id}" name="${d.k}" rows="${d.rows||2}" ${d.ph?`placeholder="${esc(d.ph)}"`:''}>${esc(v)}</textarea>`;
+  if(t==='radio'){const cur=v||d.opts[0][0];return lab+`<div class="tagpick">${d.opts.map(([k,l])=>`<label class="tp"><input type="radio" name="${d.k}" value="${k}" ${cur===k?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`}
+  if(t==='calc')return '<div id="calcbox" class="mut" style="font-size:14px"></div>';
   if(t==='tags')return lab+`<div class="tagpick">${d.opts.map(o=>`<label class="tp"><input type="checkbox" name="${d.k}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}><span>${esc(o)}</span></label>`).join('')}${d.withTemp?`<span class="tin"><input name="${d.withTemp}" type="number" step="any" inputmode="decimal" aria-label="気温" value="${esc(formCtx.values&&formCtx.values[d.withTemp]!=null?formCtx.values[d.withTemp]:'')}">℃</span>`:''}</div>`;
   if(t==='select')return lab+`<select id="${id}" name="${d.k}">${d.opts.map(o=>`<option ${o===(v||'')?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
   if(t==='ref'){
@@ -396,7 +411,7 @@ function collect(){
   formCtx.defs.forEach(d=>{
     const t=d.t||'text';let val;
     if(t==='photos'){out[d.k]=formCtx.photoIds.slice();return}
-    if(t==='famic'||t==='std'||t==='phi')return;
+    if(t==='famic'||t==='std'||t==='phi'||t==='calc')return;
     if(t==='checks'||t==='tags'){out[d.k]=[...f.querySelectorAll(`input[name="${d.k}"]:checked`)].map(e=>e.value);if(d.req&&!out[d.k].length){miss.push(d.l);missEl.push(f.querySelector(`input[name="${d.k}"]`))}return}
     if(t==='multi')val=(formCtx.pk||[]).slice();
     else if(t==='check')val=f.elements[d.k].checked;
@@ -422,12 +437,17 @@ function recordForm(type,rec,dup){
   const np=RT[type].noPlanting;
   if(RT[type].diary)return diaryForm(rec,dup);
   if(type==='ship'&&isNew&&!rec&&last.shipToId)base.itemId=last.shipToId;
+  if(type==='pesticide'&&rec){if(!base.mode)base.mode=base.dilution!==''&&base.dilution!=null?'dil':base.amount?'raw':'dil';
+    if(base.mode==='raw'&&!base.rawBasis)Object.assign(base,base.amount?parseAmount(base.amount):{rawBasis:'10a当たり'})}
   const defs=[{k:'date',l:'日付',t:'date',req:1}].concat(np?[]:[
     isNew?{k:'plantingIds',l:'作付',t:'multi',ref:'plantings',req:1}:{k:'plantingId',l:'作付',t:'ref',ref:'plantings',active:1,req:1}])
     .concat(RT[type].defs,[{k:'workerId',l:'作業者',t:'ref',ref:'workers',add:1},{k:'memo',l:'メモ',t:'textarea'},{k:'photoIds',l:'写真',t:'photos'}]);
   openForm({title:RT[type].label+(isNew?'を記録':'の修正'),defs,values:base,submitLabel:'記録する',type,recId:isNew?null:rec.id,useSel:base.use||'',
+    qtyTouched:!!(rec&&base.usedQty!==''&&base.usedQty!=null),modeTouched:!!rec,unitTouched:!!rec,pestPrev:rec?undefined:undefined,
     onSave:(v,c)=>{
-      if(type==='pesticide')v.use=c.useSel||'';
+      if(type==='pesticide'){v.use=c.useSel||'';
+        if(v.mode==='raw'){v.dilution='';v.sprayVol='';if(v.rawBasis==='全量'){v.rawQty='';v.rawCount=''}else{v.amountNote='';if(!(BASIS[v.rawBasis]||{}).n)v.rawCount=''}v.amount=amountText(v)}
+        else{v.rawQty='';v.rawCount='';v.amountNote='';v.amount=''}}
       const ids=np?[null]:isNew?v.plantingIds:[v.plantingId];delete v.plantingIds;
       const sk=ids.length>1?RT[type].defs.filter(d=>d.split&&typeof v[d.k]==='number'&&!isNaN(v[d.k])):[];
       const shares=sk.length?splitShares(ids):null;
@@ -506,6 +526,23 @@ function famicSearch(q){const box=$('#fres');if(!box)return;q=q.trim();if(!q){bo
 const phiDays=t=>{t=t||'';const m=t.match(/収穫(\d+)日前まで/);if(m)return +m[1];if(/収穫前日まで/.test(t))return 1;return null};
 const timesN=t=>{const m=(t||'').match(/(\d+)回/);return m?+m[1]:null};
 const dilRange=t=>{const m=(t||'').match(/^(\d+)(?:~(\d+))?倍$/);return m?[+m[1],+(m[2]||m[1])]:null};
+/* 登録の「希釈倍数・使用量」「散布液量」から、比べられる量を読み取る */
+const NUMR='(\\d+(?:\\.\\d+)?)(?:\\s*[~～〜\\-]\\s*(\\d+(?:\\.\\d+)?))?';
+const UNORM={kg:['w',1000],g:['w',1],mg:['w',0.001],'リットル':['v',1000],L:['v',1000],l:['v',1000],mL:['v',1],ml:['v',1]};
+function regAmounts(t){const out=[];t=String(t||'');let m;
+  const re=new RegExp(NUMR+'\\s*(kg|mg|g|mL|ml|リットル|L)\\s*/\\s*(10a|m2|m²|株)','g');
+  while((m=re.exec(t))){const u=UNORM[m[3]];if(!u)continue;const k=m[4]==='株'?'株':'10a',f=m[4]==='m2'||m[4]==='m²'?1000:1;
+    out.push({basis:k,dim:u[0],lo:+m[1]*u[1]*f,hi:+(m[2]||m[1])*u[1]*f,text:m[0]})}
+  const re2=new RegExp('1箱当り\\s*'+NUMR+'\\s*(kg|g|mL|ml|リットル|L)','g');
+  while((m=re2.exec(t))){const u=UNORM[m[3]];if(u)out.push({basis:'箱',dim:u[0],lo:+m[1]*u[1],hi:+(m[2]||m[1])*u[1],text:m[0]})}
+  return out}
+function regVols(t){const out=[];t=String(t||'');let m;
+  const re=new RegExp(NUMR+'\\s*(mL|ml|リットル|L)\\s*/\\s*(10a|m2|m²)','g');
+  while((m=re.exec(t))){const u=UNORM[m[3]];const f=(m[4]==='10a'?1:1000)*u[1]/1000;out.push({lo:+m[1]*f,hi:+(m[2]||m[1])*f,text:m[0]})}
+  return out}
+const fmtN=x=>String(Math.round(x*1000)/1000);
+/* 範囲との比較：上限を超えれば警告、下限に満たなければ注意 */
+function rangeJudge(v,rs){if(!rs.length)return null;if(rs.some(r=>v>=r.lo-1e-9&&v<=r.hi+1e-9))return 'ok';if(rs.every(r=>v>r.hi+1e-9))return 'over';if(rs.every(r=>v<r.lo-1e-9))return 'under';return 'between'}
 const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
 const fmtMD=d=>d?(+d.slice(5,7))+'/'+(+d.slice(8,10)):'';
 const timesTxt=n=>n+'回'+(n>1?'以内':'');
@@ -519,7 +556,7 @@ function pickRows(rows,use,target){let c=rows;if(use){const u=c.filter(x=>useKey
 function rowFor(rows,target){if(!target||!rows)return null;const t=cmKey(target);return rows.find(x=>(x.r.target||'').split('、').some(s=>cmKey(s)===t))||null}
 const ingTotals=pest=>!pest?[]:pest.famic?pest.famic.ing.map(x=>x[1]||x[0]):(pest.ingredient||'').split(/[、,]/).map(s=>s.trim()).filter(Boolean);
 /* 1つの作付について、農薬使用を使用基準と照らす（判定は入力の補助） */
-function pestCheck(pid,pestId,date,dil,target,exceptId,use){
+function pestCheck(pid,pestId,date,dil,target,exceptId,use,amt){
   const p=byId('plantings',pid),pest=byId('pesticides',pestId),out={warn:[],info:[],crops:''};
   if(!p||!pest)return out;
   if(!pest.famic){out.info.push('この農薬は登録情報と結びついていないため、使用基準を確認できません。台帳の農薬で「登録情報から探す」を使うと確認できます。');return out}
@@ -530,8 +567,24 @@ function pestCheck(pid,pestId,date,dil,target,exceptId,use){
   if(!rows.length){out.warn.push(`「${it?it.name:'この品目'}」への適用が見つかりません。ラベルで適用作物を確認してください。`+(it&&it.custom?'（対応表にない品目のため、同じ作物名の登録だけを照合しています）':''));return out}
   out.crops=[...new Set(rows.map(x=>x.r.crop+(x.m.kind==='group'?'（作物群）':'')))].slice(0,4).join('、');
   const cand=pickRows(rows,use,target),multi=new Set(cand.map(x=>useKey(x.r))).size>1;
-  if(dil!==''&&dil!=null&&!isNaN(dil)){const rs=cand.map(x=>dilRange(x.r.dil)).filter(Boolean);
-    if(rs.length&&!rs.some(([a,b])=>dil>=a&&dil<=b))out.warn.push(`希釈倍数${dil}倍は、登録の範囲（${[...new Set(cand.map(x=>x.r.dil).filter(Boolean))].join('、')}）に入っていません。`)}
+  const regTxt=k=>[...new Set(cand.map(x=>x.r[k]).filter(Boolean))].slice(0,3).join('、');
+  const raw=amt&&amt.mode==='raw';
+  if(!raw&&dil!==''&&dil!=null&&!isNaN(dil)&&dil>0){const rs=cand.map(x=>dilRange(x.r.dil)).filter(Boolean);
+    if(rs.length&&!rs.some(([a,b])=>dil>=a&&dil<=b)){
+      if(rs.every(([a])=>dil<a))out.warn.push(`希釈倍数${dil}倍は、登録（${regTxt('dil')}）より濃くなっています。`);
+      else out.info.push(`希釈倍数${dil}倍は、登録（${regTxt('dil')}）より薄くなっています（効果が落ちるおそれがあります）。`)}}
+  if(!raw&&amt&&amt.sprayVol>0){const rs=cand.flatMap(x=>regVols(x.r.vol)),j=rangeJudge(amt.sprayVol,rs);
+    if(j==='over')out.warn.push(`散布液量${amt.sprayVol}L/10aは、登録の上限（${regTxt('vol')}）を超えています。`);
+    if(j==='under')out.info.push(`散布液量${amt.sprayVol}L/10aは、登録（${regTxt('vol')}）より少なくなっています（効果が落ちるおそれがあります）。`);
+    if(j==='between')out.info.push(`散布液量${amt.sprayVol}L/10aは、登録（${regTxt('vol')}）のどれにも当てはまりません。「登録の使い方」を選ぶと判定します。`)}
+  if(raw&&amt.rawQty>0){const bk={'10a当たり':'10a','1箱当たり':'箱','1株当たり':'株'}[amt.rawBasis],u=UNORM[amt.rawUnit];
+    if(bk&&u){const all=cand.flatMap(x=>regAmounts(x.r.dil)).filter(r=>r.basis===bk),rs=all.filter(r=>r.dim===u[0]),v=amt.rawQty*u[1];
+      const lab=`使用量${amt.rawQty}${amt.rawUnit}${({'10a':'/10a','箱':'/箱','株':'/株'})[bk]}`;
+      if(rs.length){const j=rangeJudge(v,rs),rt=[...new Set(rs.map(r=>r.text))].slice(0,3).join('、');
+        if(j==='over')out.warn.push(`${lab}は、登録の上限（${rt}）を超えています。`);
+        if(j==='under')out.info.push(`${lab}は、登録（${rt}）より少なくなっています（効果が落ちるおそれがあります）。`);
+        if(j==='between')(multi?out.info:out.warn).push(`${lab}は、登録の使用量（${rt}）のどれにも当てはまりません。`+(multi?'「登録の使い方」を選ぶと判定します。':'ラベルで確認してください。'))}
+      else if(all.length)out.info.push(`登録の使用量（${[...new Set(all.map(r=>r.text))].slice(0,2).join('、')}）と単位の種類が違うため、比べていません。`)}}
   const recs=live('records').filter(r=>r.type==='pesticide'&&r.plantingId===pid&&r.id!==exceptId);
   /* 使い方を選んでいれば、同じ使い方（使い方が未記入の記録を含む）の回数を数える */
   const same=recs.filter(r=>{const q=byId('pesticides',r.itemId);return (r.itemId===pestId||(q&&q.famic&&q.famic.regNo===pest.famic.regNo))&&(!use||!r.use||r.use===use)}).length+1;
@@ -647,13 +700,16 @@ function updDyn(){const f=$('#frm');if(!f||!formCtx)return;
   const tk=formCtx.type==='work'&&f.elements.itemId&&byId('tasks',f.elements.itemId.value),sow=!!(tk&&tk.kind);
   const pids=RT[formCtx.type]&&!RT[formCtx.type].noPlanting?selPids():[],date=f.elements.date&&f.elements.date.value;
   const nur=(tk&&tk.kind==='播種')||pids.some(pid=>{const d=plantDate(pid);return d&&date&&date<d&&!(tk&&tk.kind==='定植')});
-  f.querySelectorAll('[data-cond]').forEach(el=>{el.hidden=!(el.dataset.cond==='sow'?sow:el.dataset.cond==='nursery'?nur:true)});
+  const mode=f.elements.mode?f.elements.mode.value:'';
+  const basis=f.elements.rawBasis?f.elements.rawBasis.value:'',raw=mode==='raw';
+  f.querySelectorAll('[data-cond]').forEach(el=>{const c=el.dataset.cond;el.hidden=!(c==='sow'?sow:c==='nursery'?nur:c==='dil'?!raw:c==='raw'?raw:c==='rawq'?raw&&basis!=='全量':c==='rawn'?raw&&BASIS[basis]&&BASIS[basis].n:c==='rawall'?raw&&basis==='全量':true)});
+  const cl=f.querySelector('label[for="f_rawCount"]');if(cl&&BASIS[basis]&&BASIS[basis].n)cl.textContent=BASIS[basis].n;
   f.querySelectorAll('select[data-lot]').forEach(sel=>{const cur=sel.value||sel.dataset.lot;
     const lots=[...new Set(live('records').filter(r=>r.type==='harvest'&&r.lot&&pids.includes(r.plantingId)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(r=>r.lot))];
     if(cur&&!lots.includes(cur))lots.unshift(cur);
     sel.innerHTML='<option value="">（選択しない）</option>'+lots.map(l=>`<option ${l===cur?'selected':''}>${esc(l)}</option>`).join('')})}
 function updChecks(){if(!formCtx)return;const f=$('#frm');if(!f)return;updDyn();
-  if(formCtx.type==='pesticide'){const b=$('#stdbox');if(!b)return;const pestId=f.elements.itemId.value,pids=selPids();
+  if(formCtx.type==='pesticide'){pestCalc(f);const b=$('#stdbox');if(!b)return;const pestId=f.elements.itemId.value,pids=selPids();
     if(!pestId||!pids.length){b.innerHTML=pestId?'<p class="mut">作付を選ぶと、使用基準を確認します。</p>':'';return}
     const dilS=f.elements.dilution.value,target=f.elements.target.value.trim(),date=f.elements.date.value;
     const pest0=byId('pesticides',pestId),uses=new Map();
@@ -661,7 +717,9 @@ function updChecks(){if(!formCtx)return;const f=$('#frm');if(!f)return;updDyn();
     if(formCtx.useSel&&!uses.has(formCtx.useSel))formCtx.useSel='';
     if(uses.size===1)formCtx.useSel=[...uses.keys()][0];
     const sel=uses.size>1?`<label>登録の使い方（希釈倍数・使用方法・使用時期）</label><select data-use><option value="">（選ぶと回数まで判定します）</option>${[...uses].map(([k,l])=>`<option value="${esc(k)}" ${k===formCtx.useSel?'selected':''}>${esc(l)}</option>`).join('')}</select>`:'';
-    b.innerHTML=sel+pids.map(pid=>chkHtml(pid,pestCheck(pid,pestId,date,dilS===''?'':+dilS,target,formCtx.recId,formCtx.useSel))).join('')
+    const amt={mode:f.elements.mode?f.elements.mode.value:'dil',sprayVol:+f.elements.sprayVol.value||0,rawQty:+f.elements.rawQty.value||0,rawUnit:f.elements.rawUnit.value,rawBasis:f.elements.rawBasis.value};
+    b.innerHTML=sel+pids.map(pid=>chkHtml(pid,pestCheck(pid,pestId,date,dilS===''?'':+dilS,target,formCtx.recId,formCtx.useSel,amt))).join('')
+      +(pest0&&pest0.famic?`<button type="button" class="sm" data-act="regView" data-id="${pestId}" style="margin:6px 0">この農薬の登録内容を見る</button>`:'')
       +'<p class="fnote">判定は入力の補助です。使用の際は必ずラベルで登録内容を確認してください。</p>';
     const pest=byId('pesticides',pestId),tg=new Set();
     pids.forEach(pid=>(pestRows(pest,byId('plantings',pid))||[]).forEach(x=>(x.r.target||'').split('、').forEach(t=>t&&tg.add(t))));
@@ -677,6 +735,85 @@ async function famicCheckAll(){const list=live('pesticides').filter(x=>x.famic);
       else if(d.asOf!==x.famic.asOf){x.famic.asOf=d.asOf}}
     catch(e){importMsg={ng:1,text:famicFail};render();return}}
   await save();importMsg={ng:msgs.some(m=>m.includes('失効')),text:`台帳の農薬${list.length}件の登録内容を確認しました。`+(msgs.length?msgs.join('。')+'。':'変更はありませんでした。')};render()}
+
+/* ---------- 登録内容の画面 ---------- */
+let regCtx=null;
+const regKey=r=>[r.crop,r.target,r.dil,r.vol,r.timing,r.times,r.method,r.place].join('|');
+function regView(pestId,pids){const pe=byId('pesticides',pestId);if(!pe||!pe.famic)return;
+  const mine=new Set();(pids&&pids.length?pids.map(id=>byId('plantings',id)):live('plantings').filter(p=>!p.done)).forEach(p=>(pestRows(pe,p)||[]).forEach(x=>mine.add(regKey(x.r))));
+  regCtx={pe,mine,all:!mine.size,q:'',pids:pids||[]};let m=$('#regModal');
+  if(!m){m=document.createElement('div');m.id='regModal';document.body.appendChild(m)}
+  m.hidden=false;regRender();m.scrollTop=0}
+function regRows(){const c=regCtx,rows=c.pe.famic.rows||[],q=cmKey(c.q||'');
+  return rows.filter(r=>(c.all||c.mine.has(regKey(r)))&&(!q||cmKey([r.crop,r.target,r.method].join(' ')).includes(q)))}
+function regListHtml(){const c=regCtx,ing=c.pe.famic.ing||[],rs=regRows();
+  const L=(k,v)=>v?`<div><span class="k">${k}</span>${esc(v)}</div>`:'';
+  return `<p class="mut">${rs.length}件</p>`+(rs.length?rs.map(r=>`<div class="regrow"><div class="rh">${esc(r.crop)}<span>${esc(r.target||'')}</span></div>
+    ${L('希釈倍数・使用量',r.dil)}${L('散布液量',r.vol)}${L('使用時期',r.timing)}${L('本剤の使用回数',r.times)}${L('使用方法',r.method)}
+    ${(r.total||[]).map((t,i)=>t?L(`${(ing[i]||[])[0]||'有効成分'}を含む農薬の総使用回数`,t):'').join('')}
+    ${L('適用場所',r.place)}${L('使用目的',r.purpose)}${L('適用地帯',r.area)}${L('適用土壌',r.soil)}${L('くん蒸',r.fumi)}</div>`).join(''):'<p class="mut">該当する登録がありません。</p>')}
+function regRender(){const c=regCtx,f=c.pe.famic,m=$('#regModal');
+  m.innerHTML=`<div class="regsheet"><div class="reghd"><b>登録内容</b><button class="sm" data-act="regClose">閉じる</button></div>
+    <h3 style="margin:8px 0 2px">${esc(f.name)}</h3>
+    <div class="card"><table>
+      <tr><th>登録番号</th><td>${esc(f.regNo)}</td></tr>${f.type?`<tr><th>種類</th><td>${esc(f.type)}</td></tr>`:''}${f.form?`<tr><th>剤型</th><td>${esc(f.form)}</td></tr>`:''}
+      ${f.use?`<tr><th>用途</th><td>${esc(f.use)}</td></tr>`:''}${f.holder?`<tr><th>登録者</th><td>${esc(f.holder)}</td></tr>`:''}${f.date?`<tr><th>登録年月日</th><td>${esc(f.date)}</td></tr>`:''}
+      <tr><th>有効成分</th><td>${esc((f.ing||[]).map(x=>x[0]+(x[2]?' '+x[2]:'')).join('、'))}</td></tr>
+      <tr><th>情報の時点</th><td>${esc(f.asOf||'')}</td></tr></table></div>
+    <p class="mut" style="font-size:13px">台帳に登録したときの内容です。最新の内容は「データ」→「農薬の登録情報」→「台帳の農薬を最新の登録情報で確認する」で更新できます。</p>
+    <div class="tabs" style="margin-top:6px"><button class="tab ${!c.all?'on':''}" data-act="regAll" data-k="" ${c.mine.size?'':'disabled'}>${c.pids.length?'選んだ作付の品目':'自分の作付の品目'}</button><button class="tab ${c.all?'on':''}" data-act="regAll" data-k="1">すべての作物</button></div>
+    <input type="search" id="regQ" placeholder="作物名・病害虫名で探す" value="${esc(c.q)}" style="margin-top:8px">
+    <div id="regList">${regListHtml()}</div>
+    <div class="fnote" style="margin-top:12px">${famicNotes()}</div>
+    <button data-act="regClose" style="width:100%;margin:12px 0 20px">閉じる</button></div>`}
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='regQ'&&!e.isComposing&&regCtx){regCtx.q=e.target.value;$('#regList').innerHTML=regListHtml()}});
+document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='regQ'&&regCtx){regCtx.q=e.target.value;$('#regList').innerHTML=regListHtml()}});
+
+/* ---------- 使った薬量の自動計算 ---------- */
+const UDIM={mL:['v',1],L:['v',1000],g:['w',1],kg:['w',1000]};
+const BASIS={'10a当たり':{per:'/10a'},'1箱当たり':{per:'/箱',n:'箱数',cu:'箱'},'1株当たり':{per:'/株',n:'株数',cu:'株'},'100m³当たり':{per:'/100m³',n:'容積（m³）',cu:'m³',div:100},'全量':{}};
+function amountText(v){if(v.mode!=='raw')return '';const B=BASIS[v.rawBasis]||{};
+  if(v.rawBasis==='全量')return v.amountNote||(v.usedQty!==''&&v.usedQty!=null?v.usedQty+(v.usedUnit||'')+'（全量）':'');
+  if(v.rawQty===''||v.rawQty==null)return '';return v.rawQty+(v.rawUnit||'')+(B.per||'')+(B.n&&v.rawCount?`（${v.rawCount}${B.cu}）`:'')}
+function parseAmount(t){t=String(t||'').replace(/ｇ/g,'g').replace(/１０ａ|10ａ/g,'10a').replace(/m3|ｍ３/g,'m³');
+  const m=t.match(/^\s*([\d.]+)\s*(kg|g|mL|ml|L|l|個|本|袋)\s*(?:\/\s*(10a|箱|株|100m³))?\s*(?:（\s*([\d.]+))?/);
+  if(!m)return {rawBasis:'全量',amountNote:t};const bs={'10a':'10a当たり','箱':'1箱当たり','株':'1株当たり','100m³':'100m³当たり'}[m[3]];
+  if(!bs)return /\//.test(t)||t.length>m[0].length+2?{rawBasis:'全量',amountNote:t}:{rawBasis:'10a当たり',rawQty:+m[1],rawUnit:{ml:'mL',l:'L'}[m[2]]||m[2]};
+  return {rawBasis:bs,rawQty:+m[1],rawUnit:{ml:'mL',l:'L'}[m[2]]||m[2],rawCount:m[4]?+m[4]:''}}
+function selArea(pids){let s=0;for(const pid of pids){const p=byId('plantings',pid);let a=p&&+p.area;if(!(a>0)){const fl=p&&byId('fields',p.fieldId);a=fl&&+fl.area}if(!(a>0))return null;s+=a}return s}
+const r1=x=>Math.round(x*10)/10;
+function pestDefaults(pestId){const pe=byId('pesticides',pestId)||{},nm=pe.name||'';
+  const last=live('records').filter(r=>r.type==='pesticide'&&r.itemId===pestId).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0];
+  const rows=(pe.famic&&pe.famic.rows)||[],hd=rows.some(r=>/倍/.test(r.dil||'')),hr=rows.some(r=>r.dil&&!/倍/.test(r.dil));
+  const raw=hr&&!hd?true:hd&&!hr?false:/粒剤|粉剤|粉粒剤|くん煙|燻煙|ジャンボ|パック|錠剤|塗布剤/.test(nm);
+  const rr=rows.filter(r=>r.dil&&!/倍/.test(r.dil)).map(r=>r.dil),bs=rr.length&&rr.every(x=>/箱/.test(x))?'1箱当たり':rr.length&&rr.every(x=>/株/.test(x))?'1株当たり':rr.length&&rr.every(x=>/100\s*m/.test(x))?'100m³当たり':'10a当たり';
+  return {basis:last&&last.rawBasis?last.rawBasis:bs,mode:last&&last.mode?last.mode:raw?'raw':'dil',unit:last&&last.usedUnit?last.usedUnit:(stockOf('pesticides',pestId).unit||(/水和剤|顆粒|粒剤|粉剤|粉粒/.test(nm)?(raw?'kg':'g'):'mL')),rawUnit:last&&last.rawUnit?last.rawUnit:'kg'}}
+function pestCalc(f){const box=$('#calcbox');if(!box)return;const c=formCtx,pestId=f.elements.itemId.value;
+  /* 農薬を選び直したら、前回の使い方に合わせる */
+  if(pestId&&c.pestPrev!==pestId){const d=pestDefaults(pestId);
+    if(c.pestPrev!==undefined||!c.recId){if(!c.modeTouched)[...f.querySelectorAll('input[name=mode]')].forEach(x=>x.checked=x.value===d.mode);
+      if(!c.unitTouched&&d.unit)f.elements.usedUnit.value=d.unit;if(f.elements.rawUnit&&!f.elements.rawQty.value){f.elements.rawUnit.value=d.rawUnit;f.elements.rawBasis.value=d.basis}}
+    c.pestPrev=pestId;updDyn()}
+  const mode=f.elements.mode.value,pids=selPids(),a=selArea(pids),uu=f.elements.usedUnit.value;
+  let q=null,expl='';
+  if(mode==='dil'){const dil=+f.elements.dilution.value,sv=+f.elements.sprayVol.value;
+    if(dil>0&&sv>0&&a){const L=sv*a/10,base=L/dil;const m=UDIM[uu];if(m){q=r1(base*1000/m[1]);expl=`${sv}L/10a × ${r1(a)}a ÷ 10 ＝ 散布液 ${r1(L)}L、÷ ${dil}倍 ＝ ${q}${uu}`}}}
+  else{const bs=f.elements.rawBasis.value,B=BASIS[bs]||{},rq=+f.elements.rawQty.value,ru=f.elements.rawUnit.value,n=+f.elements.rawCount.value;
+    let tot=null,fx='';
+    if(bs==='10a当たり'&&rq>0&&a){tot=rq*a/10;fx=`${rq}${ru}/10a × ${r1(a)}a ÷ 10`}
+    else if(B.n&&rq>0&&n>0){tot=rq*n/(B.div||1);fx=`${rq}${ru}${B.per} × ${n}${B.cu}${B.div?' ÷ '+B.div:''}`}
+    if(tot!=null){const m1=UDIM[ru],m2=UDIM[uu];
+      if(m1&&m2&&m1[0]===m2[0])q=r1(tot*m1[1]/m2[1]);else{f.elements.usedUnit.value=ru;q=r1(tot)}
+      expl=`${fx} ＝ ${q}${f.elements.usedUnit.value}`}
+    else if(bs==='全量')expl='';}
+  const fill=pids.length&&!c.qtyTouched;
+  if(q!=null&&fill){f.elements.usedQty.value=q}
+  box.innerHTML=!pids.length?'':q!=null?(c.qtyTouched?`計算すると ${esc(expl)}（使った薬量は入力した値のままです）`:`自動計算：${esc(expl)}。直接書き換えることもできます。`)
+    :mode==='raw'&&f.elements.rawBasis.value==='全量'?'使った薬量に、使った製品の量を入れてください。'
+    :mode==='raw'&&BASIS[f.elements.rawBasis.value]&&BASIS[f.elements.rawBasis.value].n?`使用量と${BASIS[f.elements.rawBasis.value].n}を入れると、使った薬量を計算します。`
+    :a===null?'作付（または圃場）の面積が台帳にないため、使った薬量を計算できません。使った薬量を直接入れてください。'
+    :mode==='dil'&&uu&&!UDIM[uu]?'単位を mL・L・g・kg にすると、使った薬量を計算します。'
+    :mode==='dil'?'希釈倍数と散布液量を入れると、使った薬量を計算します。':'10a当たりの使用量を入れると、使った薬量を計算します。'}
 
 /* ---------- 機械の点検 ---------- */
 function maintInfo(m){let last=null;live('records').forEach(r=>{if(r.type==='check'&&r.itemId===m.id&&r.date&&(!last||r.date>last))last=r.date});
@@ -808,7 +945,8 @@ function vMaster(){
     list=list.slice().sort((a,b)=>(a.done?1:0)-(b.done?1:0)||fn(a).localeCompare(fn(b),'ja',{numeric:true})||cn(a).localeCompare(cn(b),'ja')||plantYear(b)-plantYear(a))}
   return head+`
 <div style="margin:10px 0"><button class="pri" data-act="newMaster">＋ ${m.label}を追加</button></div>`
-    +(list.length?list.map(x=>`<button class="item" data-act="editMaster" data-id="${x.id}"><div class="t">${esc(refLabel(k,x))}${m.mark?m.mark(x):''}</div>${m.sub(x)?`<div class="s">${esc(m.sub(x))}</div>`:''}</button>`).join(''):`<p class="mut">${m.label}はまだ登録されていません。</p>`);
+    +(list.length?list.map(x=>{const it=`<button class="item" data-act="editMaster" data-id="${x.id}"><div class="t">${esc(refLabel(k,x))}${m.mark?m.mark(x):''}</div>${m.sub(x)?`<div class="s">${esc(m.sub(x))}</div>`:''}</button>`;
+      return k==='pesticides'&&x.famic?`<div class="itemrow">${it}<button class="sm regbtn" data-act="regView" data-id="${x.id}">登録内容</button></div>`:it}).join(''):`<p class="mut">${m.label}はまだ登録されていません。</p>`);
 }
 let importMsg=null,shareFile=null,dbVer=0;
 function vData(){
@@ -1173,6 +1311,9 @@ const ACT={
   shSync:()=>drvRun('同期しています',async()=>{const r=await syncShared();return `同期しました（新しい記録${r.add}件）`}),
   shOff:()=>{drvMembers=null;if(!confirm('この端末の共有をやめますか？（記録はこの端末に残ります。ドライブのファイルは消えません）'))return;delete drv().shared;save();render()},
   drvOut:()=>{Drive.signOut();render()},
+  regView:e=>{const f=$('#frm'),inForm=f&&e.closest('#frm');regView(e.dataset.id,inForm?selPids():[])},
+  regClose:()=>{const m=$('#regModal');if(m){m.hidden=true;m.innerHTML=''}regCtx=null},
+  regAll:e=>{if(!regCtx)return;regCtx.all=!!e.dataset.k;regRender()},
   goOld:()=>{view='data';sub.dpage='old';render();window.scrollTo(0,0)},
   oldNoteOff:async()=>{db.meta.oldNote=thisYear();await save();render()},
   oldFile:async()=>{const o=sub.old,y=+o.y;try{const t=await archFile(y);download('栽培ノート_保管_'+y+'年まで.json',t,'application/json');
@@ -1238,7 +1379,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.hasAttribute)retu
   if(el.hasAttribute('data-pkq')&&formCtx){formCtx.pkQ=el.value.trim();pkRender();return}
   if(el.hasAttribute('data-fq')){clearTimeout(fqTimer);const q=el.value;fqTimer=setTimeout(()=>famicSearch(q),200);return}
   if(el.hasAttribute('data-use')&&formCtx){formCtx.useSel=el.value;updChecks();return}
-  if(formCtx&&el.closest&&el.closest('#frm'))updChecks()});
+  if(formCtx&&el.closest&&el.closest('#frm')){if(e.isTrusted&&el.name==='usedQty')formCtx.qtyTouched=el.value!=='';if(e.isTrusted&&el.name==='mode')formCtx.modeTouched=1;if(e.isTrusted&&el.name==='usedUnit')formCtx.unitTouched=1;updChecks()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&ACT[el.dataset.act])ACT[el.dataset.act](el)});
 document.addEventListener('submit',async e=>{if(e.target.id!=='frm')return;e.preventDefault();const v=collect();if(!v)return;
   const ctx=formCtx;for(const id of (v.photoIds||[])){const p=ctx.newPhotos[id];if(p){try{await photoPut(p)}catch(err){toast('写真の保存に失敗しました')}}}
