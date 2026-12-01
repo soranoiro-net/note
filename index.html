@@ -97,14 +97,13 @@ nav button.on{color:var(--gt);font-weight:700;box-shadow:inset 0 3px 0 var(--g)}
 .frow>.fc{flex:1 1 0;min-width:0}
 .frow>.fc.s{flex:0 0 92px}
 .frow label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fc{display:flex;gap:8px;align-items:center}.fc .tx{flex:1;min-width:0}.fc .d{font-weight:600;margin-right:8px;color:var(--g)}.fc .d.late{color:var(--warn)}.fc .sm{flex:0 0 auto}
+.fcr{display:flex;gap:8px;align-items:center}.fcr .tx{flex:1;min-width:0}.fcr .d{font-weight:600;margin-right:8px;color:var(--g)}.fcr .d.late{color:var(--warn)}.fcr .sm{flex:0 0 auto}
 .cmp td,.cmp th{text-align:left}.cmp2{font-size:13px;width:100%;table-layout:fixed}.cmp2 td{vertical-align:top;border:1px solid var(--line);padding:4px 6px;word-break:break-all}.cmp2 th{background:var(--g2);padding:4px}
 .dsec{border:2px solid var(--g);border-radius:12px;margin:16px 0;overflow:hidden;background:#fff}.dsec h3{margin:0;padding:10px 14px;background:var(--g);color:#fff;font-size:16px}.dsec .dbody{padding:12px 14px}
 .dsec.sh{border-color:#8a5a00}.dsec.sh h3{background:#8a5a00}
 button:disabled{opacity:.4;cursor:not-allowed}
-.tabs.stk .tab{background:#fff6e0;border-color:#e6cf9a;color:#6b4a00}.tabs.stk .tab.on{background:#f6dc9c;border:2px solid #8a5a00;color:#5a3d00;font-weight:700}
-.diarybtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;min-height:56px;font-size:18px;font-weight:700;background:#f6e7c6;color:#6b4210;border:2px solid #b88a45;border-radius:12px;box-shadow:0 2px 0 #b88a45}
-.diarybtn:active{transform:translateY(2px);box-shadow:none}
+.tabs.stk .tab{background:#eef4fa;border-color:#b9cde0;color:#2c4a66}.tabs.stk .tab.on{background:#d6e6f5;border:2px solid #2c5d8a;color:#1f4266;font-weight:700}
+.diarybtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;min-height:56px;font-size:18px;font-weight:700;background:#f6e7c6;color:#6b4210;border:2px solid #b88a45;border-radius:12px}
 .diarybtn svg{flex:0 0 auto}
 .item.diary{display:block;text-align:left;background:#fffaf0;border:1px solid #ead9b5;border-left:5px solid #c9a46a}
 .item.diary .dh{display:flex;align-items:center;gap:6px;color:#7a4f16;font-weight:600}.item.diary .dicon{display:inline-flex}.item.diary .wx{font-size:16px}
@@ -123,7 +122,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 button.sm.on{background:var(--g2);border-color:var(--g);color:var(--g)}
 .tab.dtab{background:#fbf6ea;border-color:#e6cf9a;color:#7a4f16}.tab.dtab.on{background:#f3e6c8;border:2px solid #c9a46a}
 .memo{background:#fffaf0;border-left:4px solid #c9a46a}.memo.near{border-left-color:#b8860b}
-.homefoot{text-align:center;font-size:14px;margin:24px 0 8px;color:var(--mut)}.homefoot a{color:var(--g)}
+.homefoot{text-align:center;font-size:14px;margin:24px 0 8px;color:var(--mut)}.homefoot a{color:var(--g);white-space:nowrap}
 .btnlink{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--g);text-decoration:none;background:#fff}
 .wbtn{display:block;margin-top:8px;background:#fff;color:var(--warn);border-color:#e3b46a}
 .okmsg{background:var(--g2);border:1px solid #9fcdbd;color:#00513e;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}
@@ -600,13 +599,13 @@ function forecast(p){const q=prevPlanting(p);if(!q||p.done)return null;const al=
 const fcLabel=r=>r.type==='harvest'?'収穫開始':r.type==='work'?((byId('tasks',r.itemId)||{}).name||'作業'):(RT[r.type].label+'：'+((byId(r.type==='pesticide'?'pesticides':'fertilizers',r.itemId)||{}).name||''));
 const alText=al=>al.kind==='暦'?'前年の同じ時期':al.kind+'日を基準';
 function fcRow(x,p,showP){const t=today(),late=x.date<t;
-  return `<div class="item fc"><div class="tx"><div class="t"><span class="d ${late?'late':''}">${fmtMD(x.date)}${x.date===t?'（今日）':late?'（過ぎています）':''}</span>${esc(x.label)}</div>
+  return `<div class="item fcr"><div class="tx"><div class="t"><span class="d ${late?'late':''}">${fmtMD(x.date)}${x.date===t?'（今日）':late?'（過ぎています）':''}</span>${esc(x.label)}</div>
     <div class="s">${showP?esc(plantingLabel(p))+'　':''}前年 ${fmtMD(x.r.date)}${x.r.type==='pesticide'&&x.r.dilution?'　'+esc(x.r.dilution)+'倍':''}${x.r.type==='fertilizer'&&x.r.amount!=null&&x.r.amount!==''?'　'+esc(x.r.amount)+esc(x.r.unit||''):''}</div></div>
     <button class="sm" data-act="fcRec" data-id="${x.r.id}" data-pid="${p.id}">記録する</button></div>`}
 function prevMemos(p){const q=prevPlanting(p);if(!q||p.done)return [];const al=alignOf(p,q);
   return pRecs(q.id).filter(r=>r.type==='diary'&&(r.labels||[]).includes('来年へのメモ')).map(r=>({r,date:shiftDate(al,r.date),memo:1}))}
 function memoRow(x,p,showP){const t=today(),near=x.date>=dAdd(t,-7)&&x.date<=dAdd(t,14);
-  return `<div class="item fc memo ${near?'near':''}"><div class="tx"><div class="t"><span class="d">${fmtMD(x.date)}ごろ</span>去年の今ごろのメモ</div>
+  return `<div class="item fcr memo ${near?'near':''}"><div class="tx"><div class="t"><span class="d">${fmtMD(x.date)}ごろ</span>去年の今ごろのメモ</div>
     <div class="s">${showP?esc(plantingLabel(p))+'　':''}${esc((x.r.body||'').slice(0,120))}（前年 ${fmtMD(x.r.date)}）</div></div></div>`}
 function homeForecast(){const t=today(),out=[];
   live('plantings').filter(p=>!p.done).forEach(p=>{const f=forecast(p);if(!f)return;f.items.concat(prevMemos(p)).filter(x=>x.date>=dAdd(t,-7)&&x.date<=dAdd(t,14)).forEach(x=>out.push([x,p]))});
@@ -740,7 +739,7 @@ function backupWarn(){
   if(n&&(!le||Date.now()-new Date(le).getTime()>30*864e5))return `<div class="warn">${le?'最後の書き出しから30日以上たっています。':'まだ一度もデータを書き出していません。'}「データ」→「バックアップ・読み込み」から書き出してください。<button class="sm wbtn" data-act="goBackup">バックアップ・読み込みを開く</button></div>`;
   return '';
 }
-const APP_VER='試作6（2026年11月30日）';
+const APP_VER='試作版 Ver1.0（2026年12月2日）';
 const recOff=k=>!!((db.meta.off||{})[k]);
 const recOn=k=>!recOff(k)&&!(RT[k].rice&&!hasRice());
 const hasRice=()=>live('crops').some(c=>{const it=cmItemFor(c.name);return it&&it.name==='米'});
@@ -768,7 +767,7 @@ function recListHtml(recs){if(!recs.length)return '<p class="mut">該当する�
     return `<div class="day"><div class="dayh">${dt?`${dt.getFullYear()!==thisYear()?dt.getFullYear()+'年':''}${dt.getMonth()+1}月${dt.getDate()}日（${WD[dt.getDay()]}）`:'日付なし'}</div>
       ${di.map(r=>diaryItem(r,true,1)).join('')}${ot.map(r=>recItem(r,true)).join('')}</div>`}).join('')}
 function vRecords(){const recs=recFilter();
-  const types=Object.keys(RT).filter(k=>recOn(k)||live('records').some(r=>r.type===k));
+  const types=Object.keys(RT).filter(k=>recOn(k)||live('records').some(r=>r.type===k)).sort((a,b)=>(a==='diary')-(b==='diary'));
   return `<h2>記録の一覧　<span class="mut" style="font-weight:400" id="recCount">${recs.length}件</span></h2>
     <select data-chg="planting"><option value="">すべての作付</option>${live('plantings').map(p=>`<option value="${p.id}" ${sub.planting===p.id?'selected':''}>${esc(plantingLabel(p))}</option>`).join('')}</select>
     <div class="tabs" style="margin-top:8px"><button class="tab ${!sub.type?'on':''}" data-act="recType" data-k="">すべて</button>${types.map(k=>`<button class="tab ${sub.type===k?'on':''} ${k==='diary'?'dtab':''}" data-act="recType" data-k="${k}">${RT[k].label}</button>`).join('')}</div>
@@ -784,10 +783,10 @@ function vPlantings(){
   recs.forEach(r=>{if(r.type==='harvest'&&typeof r.amount==='number')hv[r.unit||'']=(hv[r.unit||'']||0)+r.amount;if(r.type==='pesticide')pc[r.itemId]=(pc[r.itemId]||0)+1});
   const hvs=Object.keys(hv).map(u=>Math.round(hv[u]*100)/100+u).join('、');
   return `<h2>作付ごとの記録</h2><select data-chg="planting">${ps.map(x=>`<option value="${x.id}" ${x.id===p.id?'selected':''}>${esc(plantingLabel(x))}${x.done?'（終了）':''}</option>`).join('')}</select>
-    <div class="card"><div class="mut">${esc([p.varietyNote?'メモ：'+p.varietyNote:'',p.type,p.area!==''&&p.area!=null?p.area+'a':'',p.start?'開始 '+p.start:'',p.harvestPlan?'収穫予定 '+p.harvestPlan:''].filter(Boolean).join('　'))||'　'}</div>
+    <div class="card"><div class="mut">${esc([p.varietyNote?'メモ：'+p.varietyNote:'',p.type,p.area!==''&&p.area!=null?'面積 '+p.area+'a':'',p.start?'開始 '+p.start:'',p.harvestPlan?'収穫予定 '+p.harvestPlan:''].filter(Boolean).join('　'))||'　'}</div>
     ${(()=>{const hr=harvestReady(p.id);return hr&&hr.date>today()?`<div class="warn">農薬の使用時期から、収穫できるのは${fmtMD(hr.date)}からです（${esc(hr.name)}）。</div>`:''})()}
     <table><tr><th>収穫量の合計</th><td class="n">${esc(hvs)||'―'}</td></tr>
-    ${Object.keys(pc).map(id=>`<tr><th>${esc(refLabel('pesticides',byId('pesticides',id)))}</th><td class="n">${pc[id]}回</td></tr>`).join('')}</table></div>`
+    ${Object.keys(pc).map(id=>`<tr><th>農薬：${esc(refLabel('pesticides',byId('pesticides',id)))}</th><td class="n">${pc[id]}回</td></tr>`).join('')}</table></div>`
     +addBtns(true)
     +(()=>{const f=forecast(p);if(!f)return '';const t=today(),it=f.items.filter(x=>x.date>=dAdd(t,-30)).slice(0,6);
       return `<h2>作業の目安</h2><p class="mut">${plantYear(f.q)}年の記録から（${esc(alText(f.al))}）。今年まだ記録していない作業を表示します。</p>`+(it.length?it.map(x=>fcRow(x,p,false)).join(''):'<p class="mut">前年の記録にある作業は、すべて記録済みです。</p>')
@@ -819,7 +818,7 @@ function vData(){
     <h3>データファイルを書き出す（この端末に保存）</h3><label class="chk"><input type="checkbox" id="withPhotos" checked>写真を含める（ファイルが大きくなります）</label>
     <button class="pri" data-act="exportJson" style="width:100%">データファイルを書き出す</button>
     <p class="mut">書き出したファイルを保管しておくと、端末の故障や機種変更のときに元に戻せます。</p>
-    <h3>データファイルを読み込む</h3><p class="mut">今のデータと統合します。同じ記録は新しいほうが残ります。</p><input type="file" id="imp">`;
+    <h3>データファイルを読み込む</h3><p class="mut">今のデータと統合します。同じ記録は新しいほうが残ります。</p><label class="btn" style="display:flex;width:100%;justify-content:center">データファイルを選んで読み込む<input hidden type="file" id="imp"></label>`;
   if(pg==='out')return back+`<h2>データ出力・送信</h2>`+`
     <h3>ほかの人・端末に送る（LINE・メール）</h3>${isPC?`<p class="mut">パソコンでは共有の機能がうまく働かないことがあるため、使いません。「バックアップ・読み込み」で書き出し、ダウンロードしたファイルをメールに添付するか、OneDriveなどのフォルダに入れてください。</p><button data-act="goBackup" style="width:100%">バックアップ・読み込みを開く</button>`:navigator.share?`<label class="chk"><input type="checkbox" id="sharePhotos">写真を含める（通常は含めずに送ります）</label>
     <button class="pri" data-act="shareJson" style="width:100%">共有する</button>
@@ -855,7 +854,7 @@ function vSettings(){const off=db.meta.off||{};
     ${['diary','ship','dry','check'].map(k=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${k==='diary'?'栽培日記':RT[k].label}${k==='dry'&&!hasRice()?'<span class="mut" style="font-size:13px">（品目に米がないときは表示しません）</span>':''}</label>`).join('')}
     ${[['stockP','農薬の在庫'],['stockF','肥料等の在庫']].map(([k,l])=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${l}</label>`).join('')}
     <h3>バージョン情報</h3><div class="card"><table><tr><th>アプリ</th><td>栽培ノート</td></tr><tr><th>版</th><td>${APP_VER}</td></tr>
-    <tr><th>農薬の登録情報</th><td>${esc(famicMetaText())}</td></tr></table></div>
+    <tr><th>農薬データ</th><td>${esc(famicMetaText())}</td></tr></table></div>
     <a href="kantan.html" class="btnlink" style="margin-bottom:8px">かんたんな使い方（家庭菜園）</a><a href="tsukaikata.html" class="btnlink" style="margin-bottom:8px">使い方（GAP対応）</a><a href="privacy.html" class="btnlink">プライバシーポリシー・利用条件</a>`;
 }
 function render(){
@@ -965,13 +964,13 @@ function vOld(){const back=`<button class="sm" data-act="dpage" data-k="">← �
   const to=o.phTo||(ex+'-12-31'),t=phTargets(to),sz=phSize?t.ids.reduce((n,id)=>n+(phSize[id]||0),0):null;
   h+=`<section class="dsec"><h3>写真をまとめて削除</h3><div class="dbody">
     <label>この日までの写真</label><input type="date" data-chg="oldPhTo" value="${esc(to)}">
-    <p>対象：記録${t.xs.length}件の写真${t.ids.length}枚${sz!=null?'（約'+fmtMB(sz)+'）':''}</p>
+    <p>対象：記録${t.xs.length}件の写真${t.ids.length}枚${sz?'（約'+fmtMB(sz)+'）':''}</p>
     <button data-act="oldZip" style="width:100%;margin-bottom:8px" ${t.ids.length?'':'disabled'}>写真をまとめて保存（ZIP）</button>
     <button class="danger" data-act="oldPurge" style="width:100%" ${t.ids.length?'':'disabled'}>写真を削除する</button>
     <p class="mut">記録は残り、「写真○枚 削除済み」と表示されます。削除する前に、必要な写真はZIPで保存してください。この端末にある写真だけが対象です。</p></div></section>`;
   return h}
 function photoStat(){const n=usedPhotoIds().length;if(!phSize){if(!phSizeP)photoSizes().then(()=>{if(view==='data'&&!sub.dpage)render()});return n+'枚'}
-  const tot=Object.values(phSize).reduce((a,b)=>a+b,0);return n+'枚（約'+fmtMB(tot)+'）'}
+  const tot=Object.values(phSize).reduce((a,b)=>a+b,0);return n&&tot?n+'枚（約'+fmtMB(tot)+'）':n+'枚'}
 function storageWarn(){if(!phSize)return '';const tot=Object.values(phSize).reduce((a,b)=>a+b,0),q=stEst&&stEst.quota,u=stEst&&stEst.usage;
   return tot>300*1048576||(q&&u&&u/q>0.7)?`<div class="warn">写真が多くなり、端末の容量を使っています。「古い記録の整理」で、古い写真をまとめて削除できます。</div>`:''}
 function oldNotice(){const ex=expiredYear();if(db.meta.oldNote===thisYear())return '';
@@ -1022,7 +1021,7 @@ function vDrive(){const d=drv(),busy=drvBusy,dis=busy?'disabled':'';
       <button class="pri" data-act="shSync" style="width:100%;margin-bottom:8px" ${dis}>同期する</button>
       <p class="mut">ドライブの最新の記録を読み込んで統合し、この端末の記録を書き戻します。記録を付ける前と後に押してください。ほぼ同時に同期すると、まれに変更が反映されないことがあります。</p>
       <h3>仲間（編集者）</h3>
-      ${drvMembers?drvMembers.map(m=>`<div class="item fc"><div class="tx"><div class="t">${esc(m.displayName||m.emailAddress||'')}</div><div class="s">${esc(m.emailAddress||'')}　${m.role==='owner'?'作った人':m.role==='writer'?'編集者':'閲覧のみ'}</div></div>${m.role==='writer'?`<button class="sm" data-act="shDel" data-id="${esc(m.id)}" ${dis}>外す</button>`:''}</div>`).join('')
+      ${drvMembers?drvMembers.map(m=>`<div class="item fcr"><div class="tx"><div class="t">${esc(m.displayName||m.emailAddress||'')}</div><div class="s">${esc(m.emailAddress||'')}　${m.role==='owner'?'作った人':m.role==='writer'?'編集者':'閲覧のみ'}</div></div>${m.role==='writer'?`<button class="sm" data-act="shDel" data-id="${esc(m.id)}" ${dis}>外す</button>`:''}</div>`).join('')
         :`<button data-act="shMembers" style="width:100%;margin-bottom:8px" ${dis}>仲間を表示する</button>`}
       <label for="shEmail">仲間を加える（GoogleアカウントのGmailアドレス）</label><div class="frow"><div class="fc" style="flex:2"><input id="shEmail" type="email" inputmode="email" placeholder="例：nakama@gmail.com"></div><div class="fc"><button data-act="shAdd" style="width:100%" ${dis}>加える</button></div></div>
       <p class="mut">加えた人にはGoogleから案内のメールが届きます。仲間は、栽培ノートの「データ」→「Googleドライブ」→「共有ファイルを選ぶ」でこのファイルを選んでください。</p>
@@ -1100,9 +1099,9 @@ const repOpt=()=>{const y=new Date().getFullYear();return Object.assign({kind:'p
 const repTitle=k=>(REPORTS.find(x=>x[0]===k)||['',''])[1];
 function repMeta(o){return [db.meta.farmName||'',o.from||o.to?'期間：'+(o.from||'')+'〜'+(o.to||''):'',o.pid?'作付：'+plantingLabel(byId('plantings',o.pid)):'','出力日：'+today()].filter(Boolean).join('　')}
 function vReport(){const o=repOpt(),d=reportData(o.kind,o),dated=!['stockSum','fields','machines'].includes(o.kind);
-  return `<div class="noprint"><button class="sm" data-act="nav" data-v="data">← データに戻る</button><h2>帳票（Excel・印刷）</h2>
+  return `<div class="noprint"><button class="sm" data-act="nav" data-v="data">← データに戻る</button><h2>帳票（Excel・印刷・PDF）</h2>
     <label>帳票</label><select data-rep="kind">${REPORTS.map(([k,l])=>`<option value="${k}" ${k===o.kind?'selected':''}>${l}</option>`).join('')}</select>
-    ${dated?`<div class="frow"><div class="fc"><label>期間（から）</label><input type="date" data-rep="from" value="${esc(o.from)}"></div><div class="fc"><label>（まで）</label><input type="date" data-rep="to" value="${esc(o.to)}"></div></div>`:''}
+    ${dated?`<label>期間</label><div class="frow" style="align-items:center"><div class="fc"><input type="date" data-rep="from" value="${esc(o.from)}" aria-label="期間の始め"></div><span>〜</span><div class="fc"><input type="date" data-rep="to" value="${esc(o.to)}" aria-label="期間の終わり"></div></div>`:''}
     ${dated&&o.kind!=='check'&&o.kind!=='stockLog'?`<label>作付</label><select data-rep="pid"><option value="">すべての作付</option>${live('plantings').map(p=>`<option value="${p.id}" ${p.id===o.pid?'selected':''}>${esc(plantingLabel(p))}</option>`).join('')}</select>`:''}
     ${o.kind==='pesticide'?`<label>農薬使用記録の列</label><select data-rep="cols">${Object.entries(PEST_PRESETS).map(([k,v])=>`<option value="${k}" ${k===o.cols?'selected':''}>${v[0]}</option>`).join('')}</select>`:''}
     <div class="row" style="margin-top:12px"><button class="pri" data-act="repPrint">印刷・PDFで保存</button><button data-act="repXlsx">Excelで書き出す（全帳票）</button></div>
