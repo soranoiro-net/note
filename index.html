@@ -129,6 +129,7 @@ button.sm.on{background:var(--g2);border-color:var(--g);color:var(--g)}
 .regrow .rh{font-weight:700;font-size:15px;color:var(--g)}.regrow .rh span{font-weight:400;color:var(--ink);margin-left:8px}
 .regrow .k{display:inline-block;color:var(--mut);font-size:12px;margin-right:6px}
 .itemrow{display:flex;gap:6px;align-items:stretch}.itemrow .item{flex:1;min-width:0}.itemrow .regbtn{flex:0 0 auto;margin:0 0 8px;align-self:stretch}
+.aunit{display:flex;gap:6px}.aunit input{flex:1;min-width:0}.aunit select{flex:0 0 84px;width:84px}.ahint{font-size:14px;margin-top:4px;color:var(--g)}
 .homefoot{text-align:center;font-size:14px;margin:24px 0 8px;color:var(--mut)}.homefoot a{color:var(--g);white-space:nowrap}
 .btnlink{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--g);text-decoration:none;background:#fff}
 .wbtn{display:block;margin-top:8px;background:#fff;color:var(--warn);border-color:#e3b46a}
@@ -222,11 +223,11 @@ function refLabel(c,x){if(!x)return'';if(c==='plantings')return plantingLabel(x)
 
 /* ---------- 定義 ---------- */
 const MASTERS={
-  fields:{label:'圃場',defs:[{k:'name',l:'圃場名・番号',req:1},{k:'lot',l:'所在地（地番・施設番号など）'},{k:'area',l:'面積（a）',t:'number'},{k:'water',l:'取水・排水経路'},{k:'note',l:'周辺リスクなどのメモ',t:'textarea'}],
+  fields:{label:'圃場',defs:[{k:'name',l:'圃場名・番号',req:1},{k:'lot',l:'所在地（地番・施設番号など）'},{k:'area',l:'面積',t:'number',conv:1},{k:'water',l:'取水・排水経路'},{k:'note',l:'周辺リスクなどのメモ',t:'textarea'}],
     sub:x=>[x.lot,x.area!==''&&x.area!=null?x.area+'a':''].filter(Boolean).join('　')},
-  crops:{label:'品目',defs:[{k:'name',l:'品目名',req:1},{k:'variety',l:'品種（品種ごとに作付を分ける場合）'}],sub:()=>'',mark:x=>{const it=cmItemFor(x.name);return it&&!it.custom?'<span class="mk y">農薬の照合✔</span>':'<span class="mk n">農薬の照合✘</span>'}},
+  crops:{label:'品目',defs:[{k:'name',l:'品目名',req:1},{k:'variety',l:'品種等（品種等で作付を分ける場合）'}],sub:()=>'',mark:x=>{const it=cmItemFor(x.name);return it&&!it.custom?'<span class="mk y">農薬の照合✔</span>':'<span class="mk n">農薬の照合✘</span>'}},
   plantings:{label:'作付',defs:[{k:'fieldId',l:'圃場',t:'ref',ref:'fields',add:1,req:1},{k:'cropId',l:'品目',t:'ref',ref:'crops',add:1,req:1},
-    {k:'season',l:'作期（例：2026年 春作）'},{k:'varietyNote',l:'作付メモ（品種など）'},{k:'type',l:'栽培区分（例：慣行、特別栽培）'},{k:'area',l:'作付面積（a）',t:'number'},
+    {k:'season',l:'作期（例：2026年 春作）'},{k:'varietyNote',l:'作付メモ（品種など）'},{k:'type',l:'栽培区分（例：慣行、特別栽培）'},{k:'area',l:'作付面積',t:'number',conv:1},
     {k:'start',l:'開始日',t:'date'},{k:'harvestPlan',l:'収穫予定時期'},{k:'done',l:'この作付は終了した',t:'check'}],
     sub:x=>[x.varietyNote?'メモ：'+x.varietyNote:'',x.type,x.area!==''&&x.area!=null?x.area+'a':'',x.done?'終了':''].filter(Boolean).join('　')},
   tasks:{label:'作業',defs:[{k:'name',l:'作業名（例：耕起、かん水、誘引）',req:1},{k:'kind',l:'記録の種類（播種・定植を選ぶと、種苗の記録欄が出ます）',t:'select',opts:['','播種','定植']},{k:'note',l:'メモ',t:'textarea'}],sub:x=>[x.kind?x.kind+'の記録':'',x.note].filter(Boolean).join('　')},
@@ -328,6 +329,7 @@ function fieldHtml(d,v){
   if(t==='check')return `<label class="chk"><input type="checkbox" name="${d.k}" ${v?'checked':''}>${esc(d.l)}</label>`;
   if(t==='textarea')return lab+`<textarea id="${id}" name="${d.k}" rows="${d.rows||2}" ${d.ph?`placeholder="${esc(d.ph)}"`:''}>${esc(v)}</textarea>`;
   if(t==='radio'){const cur=v||d.opts[0][0];return lab+`<div class="tagpick">${d.opts.map(([k,l])=>`<label class="tp"><input type="radio" name="${d.k}" value="${k}" ${cur===k?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`}
+  if(t==='number'&&d.conv)return lab+`<div class="aunit"><input id="${id}" name="${d.k}" type="number" step="any" inputmode="decimal" value="${esc(v==null?'':v)}"><select name="${d.k}__u" data-aunit="${d.k}" aria-label="面積の単位">${AREA_U.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div><div class="mut ahint" id="${id}__h"></div>`;
   if(t==='calc')return '<div id="calcbox" class="mut" style="font-size:14px"></div>';
   if(t==='tags')return lab+`<div class="tagpick">${d.opts.map(o=>`<label class="tp"><input type="checkbox" name="${d.k}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}><span>${esc(o)}</span></label>`).join('')}${d.withTemp?`<span class="tin"><input name="${d.withTemp}" type="number" step="any" inputmode="decimal" aria-label="気温" value="${esc(formCtx.values&&formCtx.values[d.withTemp]!=null?formCtx.values[d.withTemp]:'')}">℃</span>`:''}</div>`;
   if(t==='select')return lab+`<select id="${id}" name="${d.k}">${d.opts.map(o=>`<option ${o===(v||'')?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
@@ -415,7 +417,7 @@ function collect(){
     if(t==='checks'||t==='tags'){out[d.k]=[...f.querySelectorAll(`input[name="${d.k}"]:checked`)].map(e=>e.value);if(d.req&&!out[d.k].length){miss.push(d.l);missEl.push(f.querySelector(`input[name="${d.k}"]`))}return}
     if(t==='multi')val=(formCtx.pk||[]).slice();
     else if(t==='check')val=f.elements[d.k].checked;
-    else if(t==='number'){const s=f.elements[d.k].value;val=s===''?'':Number(s)}
+    else if(t==='number'){const s=f.elements[d.k].value;val=s===''?'':Number(s);if(d.conv&&val!==''&&f.elements[d.k+'__u'])val=toA(val,f.elements[d.k+'__u'].value)}
     else val=f.elements[d.k].value.trim();
     if(t==='ref'&&d.add){const nv=f.elements[d.k+'__new'].value.trim();
       if(nv){const ex=live(d.ref).find(x=>x.name===nv);val=ex?ex.id:'__new__:'+nv}}
@@ -1270,6 +1272,14 @@ function csvText(){
 }
 
 /* ---------- 操作 ---------- */
+/* 面積の換算：m²・反・坪 → a（1反＝300坪、1坪＝400/121 m²） */
+const A_PER={m2:0.01,tan:300*400/121/100,tsubo:400/121/100};
+const AREA_U=[['a','a'],['m2','m²'],['tan','反'],['tsubo','坪']],AREA_F={a:1,m2:0.01,tan:9.917355,tsubo:0.03305785};
+const toA=(v,u)=>Math.round(v*(AREA_F[u]||1)*100)/100;
+function aHint(k){const f=$('#frm');if(!f)return;const inp=f.elements[k],u=f.elements[k+'__u'],h=f.querySelector('#'+inp.id+'__h');if(!h)return;
+  h.textContent=u.value!=='a'&&inp.value!==''?`＝ ${toA(+inp.value,u.value)}a（aに換算して記録します）`:''}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.form&&t.form.id==='frm'&&t.form.elements[t.name+'__u'])aHint(t.name)});
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.aunit)aHint(t.dataset.aunit)});
 function recSearch(el){sub.q=el.value;const recs=recFilter(),l=$('#recList'),c=$('#recCount');if(l)l.innerHTML=recListHtml(recs);if(c)c.textContent=recs.length+'件'}
 document.addEventListener('input',e=>{if(e.target&&e.target.id==='recQ'&&!e.isComposing)recSearch(e.target)});
 document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='recQ')recSearch(e.target)});
