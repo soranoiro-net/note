@@ -128,7 +128,7 @@ button.sm.on{background:var(--g2);border-color:var(--g);color:var(--g)}
 .regrow{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px;line-height:1.6}
 .regrow .rh{font-weight:700;font-size:15px;color:var(--g)}.regrow .rh span{font-weight:400;color:var(--ink);margin-left:8px}
 .regrow .k{display:inline-block;color:var(--mut);font-size:12px;margin-right:6px}
-.itemrow{display:flex;gap:6px;align-items:stretch}.itemrow .item{flex:1;min-width:0}.itemrow .regbtn{flex:0 0 auto;margin:0 0 8px;align-self:stretch}
+.itemrow{display:flex;gap:6px;align-items:stretch;margin:6px 0}.itemrow .item{flex:1;min-width:0;margin:0}.itemrow .regbtn{flex:0 0 auto;margin:0;height:auto;min-height:0}
 .aunit{display:flex;gap:6px}.aunit input{flex:1;min-width:0}.aunit select{flex:0 0 84px;width:84px}.ahint{font-size:14px;margin-top:4px;color:var(--g)}
 .homefoot{text-align:center;font-size:14px;margin:24px 0 8px;color:var(--mut)}.homefoot a{color:var(--g);white-space:nowrap}
 .btnlink{display:block;text-align:center;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--g);text-decoration:none;background:#fff}
@@ -517,7 +517,7 @@ function famicBox(){return `<div class="fsearch"><label>登録情報から探す
   ${famicNotes()}</div>`}
 function famicSel(){const d=formCtx&&formCtx.famic;if(!d)return '';
   return `<div class="okmsg">登録情報：${esc(d.name)}（登録番号${d.regNo}、${esc(d.asOf)}反映）<br>${esc(d.ing.map(x=>x[0]+' '+x[2]).join('、'))}
-    <br><button type="button" class="sm" data-act="fcheck">登録内容を確認</button><span id="fchk"></span></div>`}
+    <br><span class="row" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sm" data-act="regViewF">登録内容を見る</button><button type="button" class="sm" data-act="fcheck">登録内容更新の確認</button></span><span id="fchk"></span></div>`}
 let fqTimer;
 function famicSearch(q){const box=$('#fres');if(!box)return;q=q.trim();if(!q){box.innerHTML='';return}
   famicIndex().then(j=>{const k=cmKey(q),isNo=/^\d+$/.test(q);
@@ -741,7 +741,7 @@ async function famicCheckAll(){const list=live('pesticides').filter(x=>x.famic);
 /* ---------- 登録内容の画面 ---------- */
 let regCtx=null;
 const regKey=r=>[r.crop,r.target,r.dil,r.vol,r.timing,r.times,r.method,r.place].join('|');
-function regView(pestId,pids){const pe=byId('pesticides',pestId);if(!pe||!pe.famic)return;
+function regView(pestId,pids){const pe=typeof pestId==='object'?pestId:byId('pesticides',pestId);if(!pe||!pe.famic)return;
   const mine=new Set();(pids&&pids.length?pids.map(id=>byId('plantings',id)):live('plantings').filter(p=>!p.done)).forEach(p=>(pestRows(pe,p)||[]).forEach(x=>mine.add(regKey(x.r))));
   regCtx={pe,mine,all:!mine.size,q:'',pids:pids||[]};let m=$('#regModal');
   if(!m){m=document.createElement('div');m.id='regModal';document.body.appendChild(m)}
@@ -1322,6 +1322,7 @@ const ACT={
   shOff:()=>{drvMembers=null;if(!confirm('この端末の共有をやめますか？（記録はこの端末に残ります。ドライブのファイルは消えません）'))return;delete drv().shared;save();render()},
   drvOut:()=>{Drive.signOut();render()},
   regView:e=>{const f=$('#frm'),inForm=f&&e.closest('#frm');regView(e.dataset.id,inForm?selPids():[])},
+  regViewF:()=>{if(formCtx&&formCtx.famic)regView({famic:formCtx.famic},[])},
   regClose:()=>{const m=$('#regModal');if(m){m.hidden=true;m.innerHTML=''}regCtx=null},
   regAll:e=>{if(!regCtx)return;regCtx.all=!!e.dataset.k;regRender()},
   goOld:()=>{view='data';sub.dpage='old';render();window.scrollTo(0,0)},
