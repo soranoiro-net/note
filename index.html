@@ -226,7 +226,9 @@ function refLabel(c,x){if(!x)return'';if(c==='plantings')return plantingLabel(x)
 const MASTERS={
   fields:{label:'圃場',defs:[{k:'name',l:'圃場名・番号',req:1},{k:'lot',l:'所在地（地番・施設番号など）'},{k:'area',l:'面積（農薬使用量計算に使用します）',t:'number',conv:1},{k:'water',l:'取水・排水経路'},{k:'note',l:'周辺リスクなどのメモ',t:'textarea'}],
     sub:x=>[x.lot,x.area!==''&&x.area!=null?x.area+'a':''].filter(Boolean).join('　')},
-  crops:{label:'品目',defs:[{k:'name',l:'品目名',req:1},{k:'variety',l:'品種等（品種等で作付を分ける場合）'}],sub:()=>'',mark:x=>{const it=cmItemFor(x.name);return it&&!it.custom?'<span class="mk y">農薬の照合✔</span>':'<span class="mk n">農薬の照合✘</span>'}},
+  crops:{label:'品目',defs:[{k:'name',l:'品目名',req:1},{k:'variety',l:'品種等（品種等で作付を分ける場合）'},{k:'_cm',t:'cmnote'},{k:'groups',l:'農薬の作物群（当てはまるものを選ぶ）',t:'tags',opts:CM_GROUP_NAMES,cond:'cgrp'}],
+    sub:x=>{const it=cmItemFor(x.name);return it&&it.custom&&(x.groups||[]).length?'作物群：'+x.groups.join('、'):''},
+    mark:x=>{const it=cmItemFor(x.name);return it&&!it.custom?'<span class="mk y">農薬の照合✔</span>':it&&(x.groups||[]).length?'<span class="mk y">農薬の照合✔（作物群を選択）</span>':'<span class="mk n">農薬の照合✘</span>'}},
   plantings:{label:'作付',defs:[{k:'fieldId',l:'圃場',t:'ref',ref:'fields',add:1,req:1},{k:'cropId',l:'品目',t:'ref',ref:'crops',add:1,req:1},
     {k:'season',l:'作期（例：2026年 春作）'},{k:'varietyNote',l:'作付メモ（品種など）'},{k:'type',l:'栽培区分（例：慣行、特別栽培）'},{k:'area',l:'作付面積（農薬使用量計算に使用します。空欄なら圃場の面積）',t:'number',conv:1},
     {k:'start',l:'開始日',t:'date'},{k:'harvestPlan',l:'収穫予定時期'},{k:'done',l:'この作付は終了した',t:'check'}],
@@ -331,6 +333,7 @@ function fieldHtml(d,v){
   if(t==='textarea')return lab+`<textarea id="${id}" name="${d.k}" rows="${d.rows||2}" ${d.ph?`placeholder="${esc(d.ph)}"`:''}>${esc(v)}</textarea>`;
   if(t==='radio'){const cur=v||d.opts[0][0];return lab+`<div class="tagpick">${d.opts.map(([k,l])=>`<label class="tp"><input type="radio" name="${d.k}" value="${k}" ${cur===k?'checked':''}><span>${esc(l)}</span></label>`).join('')}</div>`}
   if(t==='number'&&d.conv)return lab+`<div class="aunit"><input id="${id}" name="${d.k}" type="number" step="any" inputmode="decimal" value="${esc(v==null?'':v)}"><select name="${d.k}__u" data-aunit="${d.k}" aria-label="面積の単位">${AREA_U.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div><div class="mut ahint" id="${id}__h"></div>`;
+  if(t==='cmnote')return '<div id="cmnote" class="mut" style="font-size:14px"></div>';
   if(t==='calc')return '<div id="calcbox" class="mut" style="font-size:14px"></div>';
   if(t==='tags')return lab+`<div class="tagpick">${d.opts.map(o=>`<label class="tp"><input type="checkbox" name="${d.k}" value="${esc(o)}" ${(v||[]).includes(o)?'checked':''}><span>${esc(o)}</span></label>`).join('')}${d.withTemp?`<span class="tin"><input name="${d.withTemp}" type="number" step="any" inputmode="decimal" aria-label="気温" value="${esc(formCtx.values&&formCtx.values[d.withTemp]!=null?formCtx.values[d.withTemp]:'')}">℃</span>`:''}</div>`;
   if(t==='select')return lab+`<select id="${id}" name="${d.k}">${d.opts.map(o=>`<option ${o===(v||'')?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
@@ -414,7 +417,7 @@ function collect(){
   formCtx.defs.forEach(d=>{
     const t=d.t||'text';let val;
     if(t==='photos'){out[d.k]=formCtx.photoIds.slice();return}
-    if(t==='famic'||t==='std'||t==='phi'||t==='calc')return;
+    if(t==='famic'||t==='std'||t==='phi'||t==='calc'||t==='cmnote')return;
     if(t==='checks'||t==='tags'){out[d.k]=[...f.querySelectorAll(`input[name="${d.k}"]:checked`)].map(e=>e.value);if(d.req&&!out[d.k].length){miss.push(d.l);missEl.push(f.querySelector(`input[name="${d.k}"]`))}return}
     if(t==='multi')val=(formCtx.pk||[]).slice();
     else if(t==='check')val=f.elements[d.k].checked;
@@ -549,7 +552,7 @@ function rangeJudge(v,rs){if(!rs.length)return null;if(rs.some(r=>v>=r.lo-1e-9&&
 const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.getFullYear()+'-'+pad(x.getMonth()+1)+'-'+pad(x.getDate())};
 const fmtMD=d=>d?(+d.slice(5,7))+'/'+(+d.slice(8,10)):'';
 const timesTxt=n=>n+'回'+(n>1?'以内':'');
-function plantingItem(p){const c=p&&byId('crops',p.cropId);return c?cmItemFor(c.name):null}
+function plantingItem(p){const c=p&&byId('crops',p.cropId);return c?cmItemForCrop(c):null}
 function pestRows(pest,p){if(!pest||!pest.famic||!p)return null;const it=plantingItem(p);return it?cmRows(it,pest.famic.rows||[]):null}
 const useKey=r=>[r.dil||'',r.method||'',r.timing||'',r.times||''].join('|');
 const useLabel=r=>[r.dil,r.method,r.timing].filter(Boolean).join('・')+(r.times?`（${r.times}）`:'');
@@ -567,7 +570,7 @@ function pestCheck(pid,pestId,date,dil,target,exceptId,use,amt){
   const rvNames=[...new Set(rv.map(x=>x.r.crop))].slice(0,3).join('、');
   if(!rows.length&&rv.length){out.warn.push(`改訂前の作物群名（${rvNames}）での登録があります。「${it.name}」が対象かどうかは今の通知に定めがないため判定していません。ラベルの記載と、登録を持つメーカーに確認してください。`);return out}
   if(rv.length)out.info.push(`ほかに改訂前の作物群名（${rvNames}）での登録もあります（判定には使っていません）。`);
-  if(!rows.length){out.warn.push(`「${it?it.name:'この品目'}」への適用が見つかりません。ラベルで適用作物を確認してください。`+(it&&it.custom?'（対応表にない品目のため、同じ作物名の登録だけを照合しています）':''));return out}
+  if(!rows.length){out.warn.push(`「${it?it.name:'この品目'}」への適用が見つかりません。ラベルで適用作物を確認してください。`+(it&&it.custom?(it.userGroups?'（対応表にない品目のため、同じ作物名と、台帳で選んだ作物群（'+it.userGroups.join('、')+'）の登録を照合しています）':'（対応表にない品目のため、同じ作物名の登録だけを照合しています。台帳の品目で作物群を選ぶと、作物群の登録も照合します）'):''));return out}
   out.crops=[...new Set(rows.map(x=>x.r.crop+(x.m.kind==='group'?'（作物群）':'')))].slice(0,4).join('、');
   const cand=pickRows(rows,use,target),multi=new Set(cand.map(x=>useKey(x.r))).size>1;
   const regTxt=k=>[...new Set(cand.map(x=>x.r[k]).filter(Boolean))].slice(0,3).join('、');
@@ -705,7 +708,11 @@ function updDyn(){const f=$('#frm');if(!f||!formCtx)return;
   const nur=(tk&&tk.kind==='播種')||pids.some(pid=>{const d=plantDate(pid);return d&&date&&date<d&&!(tk&&tk.kind==='定植')});
   const mode=f.elements.mode?f.elements.mode.value:'';
   const basis=f.elements.rawBasis?f.elements.rawBasis.value:'',raw=mode==='raw';
-  f.querySelectorAll('[data-cond]').forEach(el=>{const c=el.dataset.cond;el.hidden=!(c==='sow'?sow:c==='nursery'?nur:c==='dil'?!raw:c==='raw'?raw:c==='rawq'?raw&&basis!=='全量':c==='rawn'?raw&&BASIS[basis]&&BASIS[basis].n:c==='rawall'?raw&&basis==='全量':true)});
+  let cmCustom=false;const cmn=$('#cmnote');if(cmn){const nm=(f.elements.name.value||'').trim(),it=nm?cmItemFor(nm):null;cmCustom=!!(it&&it.custom);
+    const gl=it&&!it.custom?[...new Set(it.g.map(x=>{const q=(x[1]||[]).filter(Boolean);return x[0]+(q.length===1&&!(x[1]||[]).includes('')?'（'+q[0]+'）':'')}))].join('、'):'';
+    cmn.innerHTML=!it?'':it.custom?'対応表にない品目です。登録上の作物名が品目名と同じ登録だけを照合します。作物群（例：葉菜類）での登録も照合に使うには、当てはまる作物群を下から選んでください。上の群（野菜類など）は自動で含めます。'
+      :`対応表の「${esc(it.name)}」として照合します。${gl?'作物群：'+esc(gl):'作物群の登録は使いません（個別の作物名の登録だけを照合します）'}`}
+  f.querySelectorAll('[data-cond]').forEach(el=>{const c=el.dataset.cond;el.hidden=!(c==='sow'?sow:c==='nursery'?nur:c==='dil'?!raw:c==='raw'?raw:c==='rawq'?raw&&basis!=='全量':c==='rawn'?raw&&BASIS[basis]&&BASIS[basis].n:c==='rawall'?raw&&basis==='全量':c==='cgrp'?cmCustom:true)});
   const cl=f.querySelector('label[for="f_rawCount"]');if(cl&&BASIS[basis]&&BASIS[basis].n)cl.textContent=BASIS[basis].n;
   f.querySelectorAll('select[data-lot]').forEach(sel=>{const cur=sel.value||sel.dataset.lot;
     const lots=[...new Set(live('records').filter(r=>r.type==='harvest'&&r.lot&&pids.includes(r.plantingId)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(r=>r.lot))];
