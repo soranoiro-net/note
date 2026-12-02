@@ -128,6 +128,7 @@ button.sm.on{background:var(--g2);border-color:var(--g);color:var(--g)}
 .regrow{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;font-size:14px;line-height:1.6}
 .regrow .rh{font-weight:700;font-size:15px;color:var(--g)}.regrow .rh span{font-weight:400;color:var(--ink);margin-left:8px}
 .regrow .k{display:inline-block;color:var(--mut);font-size:12px;margin-right:6px}
+.pitem .tx{background:none;border:0;padding:0;text-align:left;color:inherit;min-height:0;font:inherit;cursor:pointer}.frow>.fc.b{flex:0 0 auto}.frow>.fc.b select{width:auto}
 .itemrow{display:flex;gap:6px;align-items:stretch;margin:6px 0}.itemrow .item{flex:1;min-width:0;margin:0}.itemrow .regbtn{flex:0 0 auto;margin:0;height:auto;min-height:0}
 .aunit{display:flex;gap:6px}.aunit input{flex:1;min-width:0}.aunit select{flex:0 0 84px;width:84px}.ahint{font-size:14px;margin-top:4px;color:var(--g)}
 .homefoot{text-align:center;font-size:14px;margin:24px 0 8px;color:var(--mut)}.homefoot a{color:var(--g);white-space:nowrap}
@@ -223,11 +224,11 @@ function refLabel(c,x){if(!x)return'';if(c==='plantings')return plantingLabel(x)
 
 /* ---------- 定義 ---------- */
 const MASTERS={
-  fields:{label:'圃場',defs:[{k:'name',l:'圃場名・番号',req:1},{k:'lot',l:'所在地（地番・施設番号など）'},{k:'area',l:'面積',t:'number',conv:1},{k:'water',l:'取水・排水経路'},{k:'note',l:'周辺リスクなどのメモ',t:'textarea'}],
+  fields:{label:'圃場',defs:[{k:'name',l:'圃場名・番号',req:1},{k:'lot',l:'所在地（地番・施設番号など）'},{k:'area',l:'面積（農薬使用量計算に使用します）',t:'number',conv:1},{k:'water',l:'取水・排水経路'},{k:'note',l:'周辺リスクなどのメモ',t:'textarea'}],
     sub:x=>[x.lot,x.area!==''&&x.area!=null?x.area+'a':''].filter(Boolean).join('　')},
   crops:{label:'品目',defs:[{k:'name',l:'品目名',req:1},{k:'variety',l:'品種等（品種等で作付を分ける場合）'}],sub:()=>'',mark:x=>{const it=cmItemFor(x.name);return it&&!it.custom?'<span class="mk y">農薬の照合✔</span>':'<span class="mk n">農薬の照合✘</span>'}},
   plantings:{label:'作付',defs:[{k:'fieldId',l:'圃場',t:'ref',ref:'fields',add:1,req:1},{k:'cropId',l:'品目',t:'ref',ref:'crops',add:1,req:1},
-    {k:'season',l:'作期（例：2026年 春作）'},{k:'varietyNote',l:'作付メモ（品種など）'},{k:'type',l:'栽培区分（例：慣行、特別栽培）'},{k:'area',l:'作付面積',t:'number',conv:1},
+    {k:'season',l:'作期（例：2026年 春作）'},{k:'varietyNote',l:'作付メモ（品種など）'},{k:'type',l:'栽培区分（例：慣行、特別栽培）'},{k:'area',l:'作付面積（農薬使用量計算に使用します。空欄なら圃場の面積）',t:'number',conv:1},
     {k:'start',l:'開始日',t:'date'},{k:'harvestPlan',l:'収穫予定時期'},{k:'done',l:'この作付は終了した',t:'check'}],
     sub:x=>[x.varietyNote?'メモ：'+x.varietyNote:'',x.type,x.area!==''&&x.area!=null?x.area+'a':'',x.done?'終了':''].filter(Boolean).join('　')},
   tasks:{label:'作業',defs:[{k:'name',l:'作業名（例：耕起、かん水、誘引）',req:1},{k:'kind',l:'記録の種類（播種・定植を選ぶと、種苗の記録欄が出ます）',t:'select',opts:['','播種','定植']},{k:'note',l:'メモ',t:'textarea'}],sub:x=>[x.kind?x.kind+'の記録':'',x.note].filter(Boolean).join('　')},
@@ -263,7 +264,7 @@ const RT={
     {k:'mode',l:'まき方',t:'radio',opts:[['dil','薄めてまく'],['raw','薄めずにまく']]},
     {k:'dilution',l:'希釈倍数（倍）',t:'number',row:'p1',cond:'dil'},
     {k:'sprayVol',l:'散布液量 L/10a',t:'number',row:'p1',cond:'dil'},
-    {k:'rawBasis',l:'使用量の基準',t:'select',opts:['10a当たり','1箱当たり','1株当たり','100m³当たり','全量'],cond:'raw'},
+    {k:'rawBasis',l:'基準',t:'select',opts:['10a当たり','1箱当たり','1株当たり','100m³当たり','全量'],row:'p4',cond:'raw',b:1},
     {k:'rawQty',l:'使用量',t:'number',row:'p4',cond:'rawq'},
     {k:'rawUnit',l:'単位',t:'select',opts:['kg','g','L','mL','個','本','袋'],row:'p4',s:1,cond:'rawq'},
     {k:'rawCount',l:'箱数',t:'number',cond:'rawn'},
@@ -386,7 +387,7 @@ function phBox(){return (formCtx.photoIds||[]).map(id=>{const s=(formCtx.newPhot
   return `<div class="p"><button type="button" class="pv" data-act="viewPhoto" data-id="${id}">${s?`<img src="${s}" alt="写真">`:'写真'}</button><button type="button" class="x" data-act="rmPhoto" data-id="${id}" aria-label="写真を外す">×</button></div>`}).join('')}
 function formBody(defs,v){let h='',i=0;
   while(i<defs.length){const d=defs[i];
-    if(d.row){let g='',rq=false;while(i<defs.length&&defs[i].row===d.row){const x=defs[i];if(x.req)rq=true;g+=`<div class="fc${x.s?' s':''}">${fieldHtml(x,v[x.k])}</div>`;i++}h+=`<div class="fd${rq?' req':''}"${d.cond?` data-cond="${d.cond}" hidden`:''}><div class="frow">${g}</div></div>`}
+    if(d.row){let g='',rq=false;while(i<defs.length&&defs[i].row===d.row){const x=defs[i];if(x.req)rq=true;g+=`<div class="fc${x.s?' s':''}${x.b?' b':''}"${x.cond&&x.cond!==d.cond?` data-cond="${x.cond}" hidden`:''}>${fieldHtml(x,v[x.k])}</div>`;i++}h+=`<div class="fd${rq?' req':''}"${d.cond?` data-cond="${d.cond}" hidden`:''}><div class="frow">${g}</div></div>`}
     else if(d.inl){i++}
     else{h+=`<div class="fd${d.req?' req':''}"${d.cond?` data-cond="${d.cond}" hidden`:''}>${fieldHtml(d,v[d.k])}</div>`;i++}}
   return `<p class="legend"><i></i>色の付いた欄は必須です</p>`+h}
@@ -445,7 +446,7 @@ function recordForm(type,rec,dup){
     isNew?{k:'plantingIds',l:'作付',t:'multi',ref:'plantings',req:1}:{k:'plantingId',l:'作付',t:'ref',ref:'plantings',active:1,req:1}])
     .concat(RT[type].defs,[{k:'workerId',l:'作業者',t:'ref',ref:'workers',add:1},{k:'memo',l:'メモ',t:'textarea'},{k:'photoIds',l:'写真',t:'photos'}]);
   openForm({title:RT[type].label+(isNew?'を記録':'の修正'),defs,values:base,submitLabel:'記録する',type,recId:isNew?null:rec.id,useSel:base.use||'',
-    qtyTouched:!!(rec&&base.usedQty!==''&&base.usedQty!=null),modeTouched:!!rec,unitTouched:!!rec,pestPrev:rec?undefined:undefined,
+    qtyTouched:!!(rec&&!isNew&&base.usedQty!==''&&base.usedQty!=null),modeTouched:!!(rec&&!isNew),unitTouched:!!(rec&&!isNew),pestPrev:rec?undefined:undefined,
     onSave:(v,c)=>{
       if(type==='pesticide'){v.use=c.useSel||'';
         if(v.mode==='raw'){v.dilution='';v.sprayVol='';if(v.rawBasis==='全量'){v.rawQty='';v.rawCount=''}else{v.amountNote='';if(!(BASIS[v.rawBasis]||{}).n)v.rawCount=''}v.amount=amountText(v)}
@@ -948,7 +949,7 @@ function vMaster(){
   return head+`
 <div style="margin:10px 0"><button class="pri" data-act="newMaster">＋ ${m.label}を追加</button></div>`
     +(list.length?list.map(x=>{const it=`<button class="item" data-act="editMaster" data-id="${x.id}"><div class="t">${esc(refLabel(k,x))}${m.mark?m.mark(x):''}</div>${m.sub(x)?`<div class="s">${esc(m.sub(x))}</div>`:''}</button>`;
-      return k==='pesticides'&&x.famic?`<div class="itemrow">${it}<button class="sm regbtn" data-act="regView" data-id="${x.id}">登録内容</button></div>`:it}).join(''):`<p class="mut">${m.label}はまだ登録されていません。</p>`);
+      return k==='pesticides'&&x.famic?`<div class="item fcr pitem"><button class="tx" data-act="editMaster" data-id="${x.id}"><div class="t">${esc(refLabel(k,x))}${m.mark?m.mark(x):''}</div>${m.sub(x)?`<div class="s">${esc(m.sub(x))}</div>`:''}</button><button class="sm" data-act="regView" data-id="${x.id}">登録内容</button></div>`:it}).join(''):`<p class="mut">${m.label}はまだ登録されていません。</p>`);
 }
 let importMsg=null,shareFile=null,dbVer=0;
 function vData(){
@@ -1274,7 +1275,7 @@ function csvText(){
 /* ---------- 操作 ---------- */
 /* 面積の換算：m²・反・坪 → a（1反＝300坪、1坪＝400/121 m²） */
 const A_PER={m2:0.01,tan:300*400/121/100,tsubo:400/121/100};
-const AREA_U=[['a','a'],['m2','m²'],['tan','反'],['tsubo','坪']],AREA_F={a:1,m2:0.01,tan:9.917355,tsubo:0.03305785};
+const AREA_U=[['a','a'],['m2','m²'],['ha','ha'],['tan','反'],['tsubo','坪']],AREA_F={a:1,m2:0.01,ha:100,tan:9.917355,tsubo:0.03305785};
 const toA=(v,u)=>Math.round(v*(AREA_F[u]||1)*100)/100;
 function aHint(k){const f=$('#frm');if(!f)return;const inp=f.elements[k],u=f.elements[k+'__u'],h=f.querySelector('#'+inp.id+'__h');if(!h)return;
   h.textContent=u.value!=='a'&&inp.value!==''?`＝ ${toA(+inp.value,u.value)}a（aに換算して記録します）`:''}
