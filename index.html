@@ -154,6 +154,8 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;color:va
 #viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:30;display:flex;align-items:center;justify-content:center;padding:8px}
 #viewer[hidden]{display:none}
 #viewer img{max-width:100%;max-height:100%}
+.ov{color:#c62828;font-weight:700}
+.dlr{display:flex;gap:8px;align-items:center;margin:6px 0}.dlr input{flex:1;margin:0}.dlr .lb{flex:0 0 auto;font-size:14px;background:#f3e6c8;color:#6b4a10;border-radius:99px;padding:2px 10px}
 </style>
 </head>
 <body>
@@ -311,7 +313,33 @@ const RT={
     {k:'itemId',l:'機械・設備',t:'ref',ref:'machines',add:1,req:1},
     {k:'content',l:'内容',t:'checks',opts:['点検','整備','清掃','洗浄','消毒'],req:1}]}
 };
+const DL_DEF=['生育','病害虫','天候','苦情','意見・交流','気づき','来年へのメモ'],DL_FIXED={'苦情':'苦情記録として使用','意見・交流':'消費者との交流記録として使用','来年へのメモ':'翌年の作業予定に表示'};
+function diaryLabels(){const l=(db.meta.diaryLabels&&db.meta.diaryLabels.list||DL_DEF).slice();Object.keys(DL_FIXED).forEach(f=>{if(!l.includes(f))l.push(f)});return l}
+let dlTmp=null;
+function dlEditHtml(){return `<div class="card dledit"><p class="mut" style="margin-top:0">ラベルの名前を変えると、これまでの日記に付いたラベルも新しい名前に変わります。削除したラベルは、これまでの日記にはそのまま残ります。</p>
+  ${dlTmp.map((x,i)=>x.del?'':DL_FIXED[x.o]?`<div class="dlr"><span class="lb">${esc(x.o)}</span><span class="mut" style="font-size:13px">${esc(DL_FIXED[x.o])}（変更できません）</span></div>`
+    :`<div class="dlr"><input data-dli="${i}" value="${esc(x.n)}" placeholder="${esc(x.o||'新しいラベル')}"><button class="sm" data-act="dlDel" data-i="${i}">削除</button></div>`).join('')}
+  <div class="row" style="margin-top:8px"><button class="sm" data-act="dlAdd">＋ ラベルを追加</button></div>
+  <div class="row" style="margin-top:12px"><button class="pri" data-act="dlSave">保存</button><button data-act="dlCancel">やめる</button></div></div>`}
+async function dlSave(){document.querySelectorAll('[data-dli]').forEach(el=>{dlTmp[+el.dataset.dli].n=el.value.trim()});
+  const keep=dlTmp.filter(x=>!x.del&&(x.o||x.n)),names=keep.map(x=>DL_FIXED[x.o]?x.o:x.n);
+  if(names.some(n=>!n)){toast('ラベルの名前が空です');return}
+  if(new Set(names).size!==names.length){toast('同じ名前のラベルがあります');return}
+  if(keep.some(x=>!DL_FIXED[x.o]&&DL_FIXED[x.n])){toast('「'+Object.keys(DL_FIXED).join('」「')+'」は使えない名前です');return}
+  const ren={};keep.forEach(x=>{if(x.o&&!DL_FIXED[x.o]&&x.n!==x.o)ren[x.o]=x.n});let ch=0;const now=new Date().toISOString();
+  if(Object.keys(ren).length)db.records.forEach(r=>{if(r.type!=='diary'||r.deleted||!(r.labels||[]).some(l=>ren[l]))return;r.labels=[...new Set(r.labels.map(l=>ren[l]||l))];r.updatedAt=now;ch++});
+  db.meta.diaryLabels={list:names,updatedAt:now};dlTmp=null;await save();render();toast('ラベルを保存しました'+(ch?`（日記${ch}件のラベルを変更）`:''))}
 const itemCol=t=>({pesticide:'pesticides',fertilizer:'fertilizers',work:'tasks',ship:'shipTo',check:'machines'})[t]||null;
+const overMemo=new Map();
+function pestOver(r){const pest=byId('pesticides',r.itemId);if(!pest||!pest.famic)return {};
+  const k=r.id+'|'+(r.updatedAt||'')+'|'+(pest.updatedAt||'')+'|'+(pest.famic.asOf||'');if(overMemo.has(k))return overMemo.get(k);
+  const o={};try{const pids=(r.plantingIds&&r.plantingIds.length?r.plantingIds:[r.plantingId]).filter(Boolean),dil=r.dilution===''||r.dilution==null?'':+r.dilution;
+    const amt={mode:r.mode||'dil',sprayVol:+r.sprayVol||0,rawQty:+r.rawQty||0,rawUnit:r.rawUnit||'',rawBasis:r.rawBasis||''};
+    pids.forEach(pid=>Object.assign(o,pestCheck(pid,r.itemId,r.date,dil,(r.target||'').trim(),r.id,r.use||'',amt).over||{}))}catch(e){}
+  overMemo.set(k,o);return o}
+function recSummaryHtml(r){if(r.type!=='pesticide')return esc(recSummary(r));
+  const n=refLabel('pesticides',byId('pesticides',r.itemId)),o=pestOver(r),red=(t,f)=>t?(f?`<span class="ov" title="登録の基準を超えています">${esc(t)}</span>`:esc(t)):'';
+  return [esc(n),red(r.dilution!==''&&r.dilution!=null?r.dilution+'倍':'',o.dil),red(r.sprayVol!==''&&r.sprayVol!=null?r.sprayVol+'L/10a':'',o.vol),red(r.amount,o.amt),r.usedQty!==''&&r.usedQty!=null?esc('薬量'+r.usedQty+(r.usedUnit||'')):''].filter(Boolean).join('　')}
 function recSummary(r){
   const n=itemCol(r.type)?refLabel(itemCol(r.type),byId(itemCol(r.type),r.itemId)):'';
   if(r.type==='pesticide')return [n,r.dilution!==''&&r.dilution!=null?r.dilution+'倍':'',r.sprayVol!==''&&r.sprayVol!=null?r.sprayVol+'L/10a':'',r.amount,r.usedQty!==''&&r.usedQty!=null?'薬量'+r.usedQty+(r.usedUnit||''):''].filter(Boolean).join('　');
@@ -476,7 +504,8 @@ function diaryForm(rec,dup){const isNew=!rec||dup;
   if(rec&&!base.plantingIds)base.plantingIds=rec.plantingId?[rec.plantingId]:[];
   if(dup){delete base.id;base.date=today();base.photoIds=[]}
   base.weather=(base.weather||[]).map(wxNorm);
-  const defs=[{k:'date',l:'日付',t:'date',req:1}].concat(RT.diary.defs,[{k:'plantingIds',l:'作付',t:'multi',ref:'plantings'},{k:'photoIds',l:'写真',t:'photos'}]);
+  const dls=diaryLabels();(base.labels||[]).forEach(l=>{if(!dls.includes(l))dls.push(l)});
+  const defs=[{k:'date',l:'日付',t:'date',req:1}].concat(RT.diary.defs.map(d=>d.k==='labels'?Object.assign({},d,{opts:dls}):d),[{k:'plantingIds',l:'作付',t:'multi',ref:'plantings'},{k:'photoIds',l:'写真',t:'photos'}]);
   openForm({title:isNew?'栽培日記を書く':'栽培日記の修正',defs,values:base,submitLabel:'記録する',type:'diary',recId:isNew?null:rec.id,
     onSave:v=>{const ids=(v.plantingIds||[]).filter(Boolean);const r=Object.assign({},isNew?{}:rec,v,{type:'diary',plantingIds:ids,plantingId:ids[0]||''});upsert('records',r);toast('日記を記録しました')},
     onDelete:isNew?null:()=>removeItem('records',rec.id)});const sh=$('#modal .sheet');if(sh)sh.classList.add('fdiary')}
@@ -496,7 +525,7 @@ function recItem(r,showP){
   const yr=(r.date||'').slice(0,4),d=r.date?(yr!==String(new Date().getFullYear())?yr+'/':'')+fmtMD(r.date):'';
   return `<button class="item" data-act="editRec" data-id="${r.id}"><div class="ri"><div class="tx">
     <div><span class="tag ${t.tag}">${t.label}</span>${isNursery(r)?'<span class="tag w">育苗期</span>':''}<span class="d">${esc(d)}</span>${showP&&r.plantingId?`<span class="pl">${esc((p=>{if(!p)return '';const f=byId('fields',p.fieldId),c=byId('crops',p.cropId);return (f?f.name:'')+'｜'+(c?c.name:'')})(byId('plantings',r.plantingId)))}</span>`:''}</div>
-    <div>${esc(recSummary(r))}${r.memo?`<span class="pl">　${esc(r.memo)}</span>`:''}${r.by&&db.meta.drive&&db.meta.drive.shared?`<span class="pl">　入力：${esc(r.by)}</span>`:''}</div></div>
+    <div>${recSummaryHtml(r)}${r.memo?`<span class="pl">　${esc(r.memo)}</span>`:''}${r.by&&db.meta.drive&&db.meta.drive.shared?`<span class="pl">　入力：${esc(r.by)}</span>`:''}</div></div>
     ${r.photoDel&&!ph.length?`<div class="ph2"><span class="n">写真${r.photoDel}枚<br>削除済み</span></div>`:''}${ph.length?`<div class="ph2">${th?`<img src="${thumbs[th]}" alt="">`:''}${ph.length>1||!th?`<span class="n">${ph.length}枚</span>`:''}</div>`:''}</div></button>`;
 }
 
@@ -563,7 +592,7 @@ function rowFor(rows,target){if(!target||!rows)return null;const t=cmKey(target)
 const ingTotals=pest=>!pest?[]:pest.famic?pest.famic.ing.map(x=>x[1]||x[0]):(pest.ingredient||'').split(/[、,]/).map(s=>s.trim()).filter(Boolean);
 /* 1つの作付について、農薬使用を使用基準と照らす（判定は入力の補助） */
 function pestCheck(pid,pestId,date,dil,target,exceptId,use,amt){
-  const p=byId('plantings',pid),pest=byId('pesticides',pestId),out={warn:[],info:[],crops:''};
+  const p=byId('plantings',pid),pest=byId('pesticides',pestId),out={warn:[],info:[],crops:'',over:{}};
   if(!p||!pest)return out;
   if(!pest.famic){out.info.push('この農薬は登録情報と結びついていないため、使用基準を確認できません。台帳の農薬で「登録情報から探す」を使うと確認できます。');return out}
   const it=plantingItem(p),rows=pestRows(pest,p)||[],rv=it?cmReview(it,pest.famic.rows||[]):[];
@@ -577,17 +606,17 @@ function pestCheck(pid,pestId,date,dil,target,exceptId,use,amt){
   const raw=amt&&amt.mode==='raw';
   if(!raw&&dil!==''&&dil!=null&&!isNaN(dil)&&dil>0){const rs=cand.map(x=>dilRange(x.r.dil)).filter(Boolean);
     if(rs.length&&!rs.some(([a,b])=>dil>=a&&dil<=b)){
-      if(rs.every(([a])=>dil<a))out.warn.push(`希釈倍数${dil}倍は、登録（${regTxt('dil')}）より濃くなっています。`);
+      if(rs.every(([a])=>dil<a))out.over.dil=1,out.warn.push(`希釈倍数${dil}倍は、登録（${regTxt('dil')}）より濃くなっています。`);
       else out.info.push(`希釈倍数${dil}倍は、登録（${regTxt('dil')}）より薄くなっています（効果が落ちるおそれがあります）。`)}}
   if(!raw&&amt&&amt.sprayVol>0){const rs=cand.flatMap(x=>regVols(x.r.vol)),j=rangeJudge(amt.sprayVol,rs);
-    if(j==='over')out.warn.push(`散布液量${amt.sprayVol}L/10aは、登録の上限（${regTxt('vol')}）を超えています。`);
+    if(j==='over')out.over.vol=1,out.warn.push(`散布液量${amt.sprayVol}L/10aは、登録の上限（${regTxt('vol')}）を超えています。`);
     if(j==='under')out.info.push(`散布液量${amt.sprayVol}L/10aは、登録（${regTxt('vol')}）より少なくなっています（効果が落ちるおそれがあります）。`);
     if(j==='between')out.info.push(`散布液量${amt.sprayVol}L/10aは、登録（${regTxt('vol')}）のどれにも当てはまりません。「登録の使い方」を選ぶと判定します。`)}
   if(raw&&amt.rawQty>0){const bk={'10a当たり':'10a','1箱当たり':'箱','1株当たり':'株'}[amt.rawBasis],u=UNORM[amt.rawUnit];
     if(bk&&u){const all=cand.flatMap(x=>regAmounts(x.r.dil)).filter(r=>r.basis===bk),rs=all.filter(r=>r.dim===u[0]),v=amt.rawQty*u[1];
       const lab=`使用量${amt.rawQty}${amt.rawUnit}${({'10a':'/10a','箱':'/箱','株':'/株'})[bk]}`;
       if(rs.length){const j=rangeJudge(v,rs),rt=[...new Set(rs.map(r=>r.text))].slice(0,3).join('、');
-        if(j==='over')out.warn.push(`${lab}は、登録の上限（${rt}）を超えています。`);
+        if(j==='over')out.over.amt=1,out.warn.push(`${lab}は、登録の上限（${rt}）を超えています。`);
         if(j==='under')out.info.push(`${lab}は、登録（${rt}）より少なくなっています（効果が落ちるおそれがあります）。`);
         if(j==='between')(multi?out.info:out.warn).push(`${lab}は、登録の使用量（${rt}）のどれにも当てはまりません。`+(multi?'「登録の使い方」を選ぶと判定します。':'ラベルで確認してください。'))}
       else if(all.length)out.info.push(`登録の使用量（${[...new Set(all.map(r=>r.text))].slice(0,2).join('、')}）と単位の種類が違うため、比べていません。`)}}
@@ -738,13 +767,13 @@ function updChecks(){if(!formCtx)return;const f=$('#frm');if(!f)return;updDyn();
     const res=pids.map(pid=>[pid,harvestCheck(pid,date)]).filter(([,c])=>c.warn.length||c.info.length);
     b.innerHTML=res.map(([pid,c])=>chkHtml(pid,c)).join('')}}
 async function famicCheckAll(){const list=live('pesticides').filter(x=>x.famic);if(!list.length){importMsg={text:'登録情報と結びついた農薬が台帳にありません。'};render();return}
-  const msgs=[];let ch=0;
+  const msgs=[];let ch=0;let mt=null;try{mt=await fetch(FAMIC_DIR+'meta.json',{cache:'no-cache'}).then(r=>r.json());famicMeta=mt}catch(e){}
   for(const x of list){try{const d=await famicReg(x.famic.regNo);
       if(!d){msgs.push(`${x.name}：現在の登録情報に見つかりません（失効の可能性があります）`);continue}
       if(JSON.stringify([d.rows,d.ing])!==JSON.stringify([x.famic.rows,x.famic.ing])){x.famic=d;x.updatedAt=new Date().toISOString();ch++;msgs.push(`${x.name}：登録内容が変わっていたため、最新の内容（${d.asOf}反映）に更新しました`)}
       else if(d.asOf!==x.famic.asOf){x.famic.asOf=d.asOf}}
     catch(e){importMsg={ng:1,text:famicFail};render();return}}
-  await save();importMsg={ng:msgs.some(m=>m.includes('失効')),text:`台帳の農薬${list.length}件の登録内容を確認しました。`+(msgs.length?msgs.join('。')+'。':'変更はありませんでした。')};render()}
+  await save();importMsg={ng:msgs.some(m=>m.includes('失効')),text:`台帳の農薬${list.length}件の登録内容を、${mt&&mt.asOf?mt.asOf+'時点のデータ（'+(mt.registrations||'')+'剤）':'最新のデータ'}で確認しました。`+(msgs.length?msgs.join('。')+'。':'変更はありませんでした。')};render()}
 
 /* ---------- 登録内容の画面 ---------- */
 let regCtx=null;
@@ -999,7 +1028,7 @@ function vSettings(){const off=db.meta.off||{};
   return `<h2>設定</h2>
     <label for="farmName2">農場名・生産者名</label><input id="farmName2" data-chg="farm" value="${esc(db.meta.farmName)}" placeholder="画面の上と帳票に表示します">
     <h3>使う記録・台帳</h3><p class="mut">使わないものをオフにすると、記録や台帳のボタンが表示されなくなります。記録済みのデータは消えません。</p>
-    ${['diary','ship','dry','check'].map(k=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${k==='diary'?'栽培日記':RT[k].label}${k==='dry'&&!hasRice()?'<span class="mut" style="font-size:13px">（品目に米がないときは表示しません）</span>':''}</label>`).join('')}
+    ${['diary','ship','dry','check'].map(k=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${k==='diary'?'栽培日記<button class="sm" data-act="dlEdit" style="margin-left:auto">ラベルの変更</button>':RT[k].label}${k==='dry'&&!hasRice()?'<span class="mut" style="font-size:13px">（品目に米がないときは表示しません）</span>':''}</label>${k==='diary'&&dlTmp?dlEditHtml():''}`).join('')}
     ${[['stockP','農薬の在庫'],['stockF','肥料等の在庫']].map(([k,l])=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${l}</label>`).join('')}
     <h3>バージョン情報</h3><div class="card"><table><tr><th>アプリ</th><td>栽培ノート</td></tr><tr><th>版</th><td>${APP_VER}</td></tr>
     <tr><th>農薬データ</th><td>${esc(famicMetaText())}</td></tr></table></div>
@@ -1194,7 +1223,8 @@ function dedupTasks(){const now=new Date().toISOString(),by={};let n=0;
 function merge(inc){let add=0,upd=0;
   COLS.forEach(c=>(inc[c]||[]).forEach(x=>{if(!x||!x.id)return;const i=db[c].findIndex(y=>y.id===x.id);
     if(i<0){db[c].push(x);add++}else if((x.updatedAt||'')>(db[c][i].updatedAt||'')){db[c][i]=x;upd++}}));
-  if(!db.meta.farmName&&inc.meta&&inc.meta.farmName)db.meta.farmName=inc.meta.farmName;dedupTasks();return{add,upd}}
+  if(!db.meta.farmName&&inc.meta&&inc.meta.farmName)db.meta.farmName=inc.meta.farmName;
+  if(inc.meta&&inc.meta.diaryLabels&&(!db.meta.diaryLabels||(inc.meta.diaryLabels.updatedAt||'')>(db.meta.diaryLabels.updatedAt||'')))db.meta.diaryLabels=inc.meta.diaryLabels;dedupTasks();return{add,upd}}
 /* ---------- 帳票（Excel・印刷） ---------- */
 const REPORTS=[['all','生産記録（作付別）'],['work','作業記録（播種・定植を含む）'],['pesticide','農薬使用記録'],['fertilizer','施肥記録'],['harvest','収穫・出荷記録'],
   ['dry','乾燥調製・保管記録（米）'],['stockSum','在庫一覧'],['stockLog','在庫の記録'],['fields','圃場台帳'],['machines','機械・設備台帳'],['check','点検・清掃記録'],['diary','栽培日記']];
@@ -1300,7 +1330,7 @@ const ACT={
   masterTab:e=>{sub.master=e.dataset.k;render()},
   recType:e=>{sub.type=e.dataset.k;render()},
   byDay:()=>{sub.byDay=!sub.byDay;render()},
-  settings:()=>{if(view==='settings'){view=sub.prevView||'home'}else{sub.prevView=view;view='settings'}render();window.scrollTo(0,0)},
+  settings:()=>{dlTmp=null;if(view==='settings'){view=sub.prevView||'home'}else{sub.prevView=view;view='settings'}render();window.scrollTo(0,0)},
   fcRec:e=>{const r=byId('records',e.dataset.id);if(!r)return;const b=Object.assign({},r,{plantingId:e.dataset.pid});delete b.splitOf;delete b.lot;delete b.memo;recordForm(r.type,b,true)},
   drvSave:()=>drvRun('ドライブに保存しています',async()=>{const d=drv(),t=driveText();let f=null;
     if(d.own)try{f=await Drive.update(d.own.id,t)}catch(e){if(!/見つかりません/.test(e.message))throw e}
@@ -1332,6 +1362,10 @@ const ACT={
   regView:e=>{const f=$('#frm'),inForm=f&&e.closest('#frm');regView(e.dataset.id,inForm?selPids():[])},
   regViewF:()=>{if(formCtx&&formCtx.famic)regView({famic:formCtx.famic},[])},
   regClose:()=>{const m=$('#regModal');if(m){m.hidden=true;m.innerHTML=''}regCtx=null},
+  dlEdit:e=>{dlTmp=diaryLabels().map(n=>({o:n,n}));render();setTimeout(()=>{const d=$('.dledit');if(d)d.scrollIntoView({block:'nearest'})},0)},
+  dlDel:e=>{document.querySelectorAll('[data-dli]').forEach(el=>{dlTmp[+el.dataset.dli].n=el.value.trim()});dlTmp[+e.dataset.i].del=1;render()},
+  dlAdd:e=>{document.querySelectorAll('[data-dli]').forEach(el=>{dlTmp[+el.dataset.dli].n=el.value.trim()});const i=dlTmp.findIndex(x=>x.o==='来年へのメモ');dlTmp.splice(i<0?dlTmp.length:i,0,{o:null,n:''});render();setTimeout(()=>{const ins=[...document.querySelectorAll('[data-dli]')].find(x=>!x.value);if(ins)ins.focus()},0)},
+  dlSave:()=>dlSave(),dlCancel:()=>{dlTmp=null;render()},
   regAll:e=>{if(!regCtx)return;regCtx.all=!!e.dataset.k;regRender()},
   goOld:()=>{view='data';sub.dpage='old';render();window.scrollTo(0,0)},
   oldNoteOff:async()=>{db.meta.oldNote=thisYear();await save();render()},
