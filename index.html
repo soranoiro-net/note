@@ -156,6 +156,9 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;color:va
 #viewer img{max-width:100%;max-height:100%}
 .ov{color:#c62828;font-weight:700}
 .dlr{display:flex;gap:8px;align-items:center;margin:6px 0}.dlr input{flex:1;margin:0}.dlr .lb{flex:0 0 auto;font-size:14px;background:#f3e6c8;color:#6b4a10;border-radius:99px;padding:2px 10px}
+.std .pkey{font-weight:700;margin:4px 0;color:var(--ink)}
+.fhint{font-size:13px;color:var(--mu);margin-top:2px}.fhint.bad{color:#c62828;font-weight:700}input.bad{border-color:#c62828!important;background:#fff3f3;color:#c62828;font-weight:700}
+.pk{color:var(--g);font-weight:600}.pk.pst{color:var(--mu);font-weight:400}.ovb{display:inline-block;margin-left:6px;font-size:12px;color:#fff;background:#c62828;border-radius:4px;padding:0 6px}
 </style>
 </head>
 <body>
@@ -313,13 +316,14 @@ const RT={
     {k:'itemId',l:'機械・設備',t:'ref',ref:'machines',add:1,req:1},
     {k:'content',l:'内容',t:'checks',opts:['点検','整備','清掃','洗浄','消毒'],req:1}]}
 };
-const DL_DEF=['生育','病害虫','天候','苦情','意見・交流','気づき','来年へのメモ'],DL_FIXED={'苦情':'苦情記録として使用','意見・交流':'消費者との交流記録として使用','来年へのメモ':'翌年の作業予定に表示'};
+const DL_DEF=['生育','病害虫','天候','苦情','意見・交流','気づき','来年へのメモ'],DL_FIXED={'来年へのメモ':'翌年の作業予定に表示'};
 function diaryLabels(){const l=(db.meta.diaryLabels&&db.meta.diaryLabels.list||DL_DEF).slice();Object.keys(DL_FIXED).forEach(f=>{if(!l.includes(f))l.push(f)});return l}
 let dlTmp=null;
 function dlEditHtml(){return `<div class="card dledit"><p class="mut" style="margin-top:0">ラベルの名前を変えると、これまでの日記に付いたラベルも新しい名前に変わります。削除したラベルは、これまでの日記にはそのまま残ります。</p>
   ${dlTmp.map((x,i)=>x.del?'':DL_FIXED[x.o]?`<div class="dlr"><span class="lb">${esc(x.o)}</span><span class="mut" style="font-size:13px">${esc(DL_FIXED[x.o])}（変更できません）</span></div>`
     :`<div class="dlr"><input data-dli="${i}" value="${esc(x.n)}" placeholder="${esc(x.o||'新しいラベル')}"><button class="sm" data-act="dlDel" data-i="${i}">削除</button></div>`).join('')}
   <div class="row" style="margin-top:8px"><button class="sm" data-act="dlAdd">＋ ラベルを追加</button></div>
+  <p class="mut" style="font-size:14px;margin:8px 0 0">苦情や交流は、GAPの記録としても利用できます。</p>
   <div class="row" style="margin-top:12px"><button class="pri" data-act="dlSave">保存</button><button data-act="dlCancel">やめる</button></div></div>`}
 async function dlSave(){document.querySelectorAll('[data-dli]').forEach(el=>{dlTmp[+el.dataset.dli].n=el.value.trim()});
   const keep=dlTmp.filter(x=>!x.del&&(x.o||x.n)),names=keep.map(x=>DL_FIXED[x.o]?x.o:x.n);
@@ -331,15 +335,18 @@ async function dlSave(){document.querySelectorAll('[data-dli]').forEach(el=>{dlT
   db.meta.diaryLabels={list:names,updatedAt:now};dlTmp=null;await save();render();toast('ラベルを保存しました'+(ch?`（日記${ch}件のラベルを変更）`:''))}
 const itemCol=t=>({pesticide:'pesticides',fertilizer:'fertilizers',work:'tasks',ship:'shipTo',check:'machines'})[t]||null;
 const overMemo=new Map();
-function pestOver(r){const pest=byId('pesticides',r.itemId);if(!pest||!pest.famic)return {};
+function pestOver(r){return pestEval(r).over||{}}
+function pestEval(r){const pest=byId('pesticides',r.itemId);if(!pest||!pest.famic)return {};
   const k=r.id+'|'+(r.updatedAt||'')+'|'+(pest.updatedAt||'')+'|'+(pest.famic.asOf||'');if(overMemo.has(k))return overMemo.get(k);
   const o={};try{const pids=(r.plantingIds&&r.plantingIds.length?r.plantingIds:[r.plantingId]).filter(Boolean),dil=r.dilution===''||r.dilution==null?'':+r.dilution;
     const amt={mode:r.mode||'dil',sprayVol:+r.sprayVol||0,rawQty:+r.rawQty||0,rawUnit:r.rawUnit||'',rawBasis:r.rawBasis||''};
-    pids.forEach(pid=>Object.assign(o,pestCheck(pid,r.itemId,r.date,dil,(r.target||'').trim(),r.id,r.use||'',amt).over||{}))}catch(e){}
+    pids.forEach((pid,i)=>{const c=pestCheck(pid,r.itemId,r.date,dil,(r.target||'').trim(),r.id,r.use||'',amt);if(!i)Object.assign(o,c,{over:{}});Object.assign(o.over,c.over)})}catch(e){}
   overMemo.set(k,o);return o}
 function recSummaryHtml(r){if(r.type!=='pesticide')return esc(recSummary(r));
-  const n=refLabel('pesticides',byId('pesticides',r.itemId)),o=pestOver(r),red=(t,f)=>t?(f?`<span class="ov" title="登録の基準を超えています">${esc(t)}</span>`:esc(t)):'';
-  return [esc(n),red(r.dilution!==''&&r.dilution!=null?r.dilution+'倍':'',o.dil),red(r.sprayVol!==''&&r.sprayVol!=null?r.sprayVol+'L/10a':'',o.vol),red(r.amount,o.amt),r.usedQty!==''&&r.usedQty!=null?esc('薬量'+r.usedQty+(r.usedUnit||'')):''].filter(Boolean).join('　')}
+  const n=refLabel('pesticides',byId('pesticides',r.itemId)),o=pestEval(r),ov=o.over||{},past=o.phi&&today()>=o.phi;
+  const bad=[ov.dil&&'希釈倍数が基準外',ov.vol&&'散布液量が基準外',ov.amt&&'使用量が基準外',(ov.cnt||ov.ing)&&'使用回数が基準外',ov.harv&&'収穫が基準より早い'].filter(Boolean);
+  const k=keyTxt(o);
+  return esc(n)+(k?`　<span class="pk${past?' pst':''}">${esc(k)}</span>`:'')+bad.map(b=>`<span class="ovb">${b}</span>`).join('')}
 function recSummary(r){
   const n=itemCol(r.type)?refLabel(itemCol(r.type),byId(itemCol(r.type),r.itemId)):'';
   if(r.type==='pesticide')return [n,r.dilution!==''&&r.dilution!=null?r.dilution+'倍':'',r.sprayVol!==''&&r.sprayVol!=null?r.sprayVol+'L/10a':'',r.amount,r.usedQty!==''&&r.usedQty!=null?'薬量'+r.usedQty+(r.usedUnit||''):''].filter(Boolean).join('　');
@@ -389,6 +396,18 @@ function fieldHtml(d,v){
 }
 let formCtx=null;
 /* 作付の候補：最近記録した作付を先頭に */
+let a2hsEv=null;const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();a2hsEv=e;if(view==='settings')render()});
+window.addEventListener('appinstalled',()=>{a2hsEv=null;toast('ホーム画面に追加しました');if(view==='settings')render()});
+function a2hsHtml(){
+  if(isStandalone())return `<p>ホーム画面から開いています。</p><p class="mut" style="font-size:14px">アイコンを削除するときは、ホーム画面でアイコンを長押ししてください。${isIOS?'iPhoneでは、アイコンを削除するとアプリのデータも消えます。':'削除するとアプリのデータが消えることがあります。'}削除する前に、<a href="#" data-act="goBackup">バックアップを保存</a>してください。</p>`;
+  const btn=`<button class="pri" data-act="a2hs" style="width:100%">ホーム画面に追加</button>`;
+  const why='<p class="mut" style="font-size:14px">ホーム画面から開くと、アドレス欄のない画面で使えます。iPhoneでは、ブラウザがデータを自動で消すことがなくなり、印刷もできるようになります。</p>';
+  const how=!sub.a2hs?'':isIOS?`<div class="card"><p style="margin-top:0">Safari の下（iPadは上）にある <b>共有ボタン</b>（四角から矢印が出ているマーク）を押し、<b>「ホーム画面に追加」</b>を選んでください。</p>
+      <div class="warn">iPhoneでは、Safariで開いたときと、ホーム画面から開いたときとで、データの保存場所が別になります。Safariで記録したデータがある場合は、先に<a href="#" data-act="goBackup">バックアップを保存</a>し、ホーム画面から開いたあとで読み込んでください。</div></div>`
+    :`<div class="card"><p style="margin:0">ブラウザのメニュー（︙ など）から <b>「ホーム画面に追加」</b> または <b>「アプリをインストール」</b> を選んでください。すでに追加している場合は、ホーム画面（パソコンではデスクトップやスタート）のアイコンから開いてください。</p></div>`;
+  return why+btn+how}
 const isPC=/Windows/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints<2);
 const fcKey=x=>x.fieldId+'|'+x.cropId;
 function pkLabel(x,list){const f=byId('fields',x.fieldId),cr=byId('crops',x.cropId);
@@ -592,7 +611,7 @@ function rowFor(rows,target){if(!target||!rows)return null;const t=cmKey(target)
 const ingTotals=pest=>!pest?[]:pest.famic?pest.famic.ing.map(x=>x[1]||x[0]):(pest.ingredient||'').split(/[、,]/).map(s=>s.trim()).filter(Boolean);
 /* 1つの作付について、農薬使用を使用基準と照らす（判定は入力の補助） */
 function pestCheck(pid,pestId,date,dil,target,exceptId,use,amt){
-  const p=byId('plantings',pid),pest=byId('pesticides',pestId),out={warn:[],info:[],crops:'',over:{}};
+  const p=byId('plantings',pid),pest=byId('pesticides',pestId),out={warn:[],info:[],crops:'',over:{},reg:{}};
   if(!p||!pest)return out;
   if(!pest.famic){out.info.push('この農薬は登録情報と結びついていないため、使用基準を確認できません。台帳の農薬で「登録情報から探す」を使うと確認できます。');return out}
   const it=plantingItem(p),rows=pestRows(pest,p)||[],rv=it?cmReview(it,pest.famic.rows||[]):[];
@@ -604,6 +623,7 @@ function pestCheck(pid,pestId,date,dil,target,exceptId,use,amt){
   const cand=pickRows(rows,use,target),multi=new Set(cand.map(x=>useKey(x.r))).size>1;
   const regTxt=k=>[...new Set(cand.map(x=>x.r[k]).filter(Boolean))].slice(0,3).join('、');
   const raw=amt&&amt.mode==='raw';
+  if(!raw&&regTxt('dil'))out.reg.dil=regTxt('dil');if(!raw&&regTxt('vol'))out.reg.vol=regTxt('vol');
   if(!raw&&dil!==''&&dil!=null&&!isNaN(dil)&&dil>0){const rs=cand.map(x=>dilRange(x.r.dil)).filter(Boolean);
     if(rs.length&&!rs.some(([a,b])=>dil>=a&&dil<=b)){
       if(rs.every(([a])=>dil<a))out.over.dil=1,out.warn.push(`希釈倍数${dil}倍は、登録（${regTxt('dil')}）より濃くなっています。`);
@@ -615,7 +635,7 @@ function pestCheck(pid,pestId,date,dil,target,exceptId,use,amt){
   if(raw&&amt.rawQty>0){const bk={'10a当たり':'10a','1箱当たり':'箱','1株当たり':'株'}[amt.rawBasis],u=UNORM[amt.rawUnit];
     if(bk&&u){const all=cand.flatMap(x=>regAmounts(x.r.dil)).filter(r=>r.basis===bk),rs=all.filter(r=>r.dim===u[0]),v=amt.rawQty*u[1];
       const lab=`使用量${amt.rawQty}${amt.rawUnit}${({'10a':'/10a','箱':'/箱','株':'/株'})[bk]}`;
-      if(rs.length){const j=rangeJudge(v,rs),rt=[...new Set(rs.map(r=>r.text))].slice(0,3).join('、');
+      if(rs.length){const j=rangeJudge(v,rs),rt=[...new Set(rs.map(r=>r.text))].slice(0,3).join('、');out.reg.amt=rt;
         if(j==='over')out.over.amt=1,out.warn.push(`${lab}は、登録の上限（${rt}）を超えています。`);
         if(j==='under')out.info.push(`${lab}は、登録（${rt}）より少なくなっています（効果が落ちるおそれがあります）。`);
         if(j==='between')(multi?out.info:out.warn).push(`${lab}は、登録の使用量（${rt}）のどれにも当てはまりません。`+(multi?'「登録の使い方」を選ぶと判定します。':'ラベルで確認してください。'))}
@@ -627,14 +647,19 @@ function pestCheck(pid,pestId,date,dil,target,exceptId,use,amt){
   const strict=get=>{let best=null;cand.forEach(x=>{const t=get(x),n=timesN(t);if(n!=null&&(!best||n<best.n))best={n,t}});return best};
   /* 使い方が1つに決まらないときは、回数の上限を判定せず、選ぶよう促す */
   const lim=strict(x=>x.r.times);
+  const before=r=>r.date&&date&&(r.date<date||(r.date===date&&exceptId&&r.id<exceptId));
+  const sameRecs=recs.filter(r=>{const q=byId('pesticides',r.itemId);return (r.itemId===pestId||(q&&q.famic&&q.famic.regNo===pest.famic.regNo))&&(!use||!r.use||r.use===use)});
+  out.cnt={nth:sameRecs.filter(before).length+1,total:same,lim:lim&&!multi?lim.n:null,multi};
+  if(lim&&same>lim.n&&!multi)out.over.cnt=1;
   if(lim)(same>lim.n&&!multi?out.warn:out.info).push(`この農薬は${use&&!multi?'この使い方で':''}今回で${same}回目（本剤の使用回数：${multi?'使い方により異なる':lim.t}）`);
   ingTotals(pest).forEach((ing,i)=>{const n=recs.filter(r=>ingTotals(byId('pesticides',r.itemId)).includes(ing)).length+1;
     const l=strict(x=>(x.r.total||[])[i]);
+    if(l&&!multi){const rr=recs.filter(r=>ingTotals(byId('pesticides',r.itemId)).includes(ing));(out.ing=out.ing||[]).push({ing,nth:rr.filter(before).length+1,lim:l.n});if(n>l.n)out.over.ing=1}
     if(l)(n>l.n&&!multi?out.warn:out.info).push(`${ing}を含む農薬は今回で${n}回目（総使用回数：${l.t}）`)});
   const ds=cand.map(x=>phiDays(x.r.timing)).filter(v=>v!=null);
-  if(ds.length&&date){const d=Math.max(...ds);out.info.push(`収穫できるのは${fmtMD(addDays(date,d))}から（収穫${d===1?'前日':d+'日前'}まで）`);
+  if(ds.length&&date){const d=Math.max(...ds);out.phi=addDays(date,d);out.info.push(`収穫できるのは${fmtMD(addDays(date,d))}から（収穫${d===1?'前日':d+'日前'}まで）`);
     const h=live('records').filter(r=>r.type==='harvest'&&r.plantingId===pid&&r.date&&r.date>=date&&r.date<addDays(date,d));
-    if(h.length)out.warn.push(`${fmtMD(h[0].date)}の収穫記録が、この使用時期の基準に合いません。`)}
+    if(h.length)out.over.harv=1,out.warn.push(`${fmtMD(h[0].date)}の収穫記録が、この使用時期の基準に合いません。`)}
   else{const tm=[...new Set(cand.map(x=>x.r.timing).filter(Boolean))];if(tm.length)out.info.push('使用時期：'+tm.slice(0,3).join('／'))}
   if(multi)out.info.push('使い方によって基準が違います。上の「登録の使い方」を選ぶと、回数の上限まで判定します（収穫できる日は、選ぶまで最も厳しい基準で示しています）。');
   out.uses=rows;return out}
@@ -729,7 +754,9 @@ function newFromPrev(p){const y=new Date().getFullYear(),dy=y-plantYear(p);
 function plantDate(pid){let d=null;live('records').forEach(r=>{if(r.type==='work'&&r.plantingId===pid&&r.date){const t=byId('tasks',r.itemId);if(t&&t.kind==='定植'&&(!d||r.date<d))d=r.date}});return d}
 const isNursery=r=>{if(!r.plantingId||!r.date||r.type==='diary')return false;const t=r.type==='work'&&byId('tasks',r.itemId);if(t&&t.kind==='定植')return false;const d=plantDate(r.plantingId);return !!d&&r.date<d};
 const selPids=()=>{if($('#pkwrap'))return (formCtx.pk||[]).slice();const s=$('#frm')&&$('#frm').elements.plantingId;return s&&s.value?[s.value]:[]};
-const chkHtml=(pid,c)=>`<div class="std ${c.warn.length?'ng':''}"><b>${esc(plantingLabel(byId('plantings',pid)))}</b>${c.crops?`<div class="cr">登録上の作物名：${esc(c.crops)}</div>`:''}
+const cntTxt=c=>{if(!c.cnt)return '';const t=c.cnt.nth+'回目';if(c.cnt.lim==null)return t;let left=c.cnt.lim-c.cnt.nth;(c.ing||[]).forEach(x=>{left=Math.min(left,x.lim-x.nth)});return t+(left>=0?`（あと${left}回）`:'（回数超過）')};
+const keyTxt=c=>[cntTxt(c),c.phi?`収穫は${fmtMD(c.phi)}から`:''].filter(Boolean).join('　');
+const chkHtml=(pid,c)=>`<div class="std ${c.warn.length?'ng':''}"><b>${esc(plantingLabel(byId('plantings',pid)))}</b>${keyTxt(c)?`<div class="pkey">この記録で${esc(keyTxt(c))}</div>`:''}${c.crops?`<div class="cr">登録上の作物名：${esc(c.crops)}</div>`:''}
   <ul>${c.warn.map(x=>`<li class="w">${esc(x)}</li>`).join('')}${c.info.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
 function updDyn(){const f=$('#frm');if(!f||!formCtx)return;
   const tk=formCtx.type==='work'&&f.elements.itemId&&byId('tasks',f.elements.itemId.value),sow=!!(tk&&tk.kind);
@@ -747,6 +774,9 @@ function updDyn(){const f=$('#frm');if(!f||!formCtx)return;
     const lots=[...new Set(live('records').filter(r=>r.type==='harvest'&&r.lot&&pids.includes(r.plantingId)).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(r=>r.lot))];
     if(cur&&!lots.includes(cur))lots.unshift(cur);
     sel.innerHTML='<option value="">（選択しない）</option>'+lots.map(l=>`<option ${l===cur?'selected':''}>${esc(l)}</option>`).join('')})}
+function fHint(f,name,text,bad){const el=f.elements[name];if(!el)return;el.classList.toggle('bad',!!bad);const box=el.closest('.fc')||el.parentNode;
+  let h=box.querySelector('.fhint');if(!text){if(h)h.remove();return}if(!h){h=document.createElement('div');h.className='fhint';box.appendChild(h)}
+  h.classList.toggle('bad',!!bad);h.textContent=(bad?(name==='dilution'?'濃すぎます。':'多すぎます。'):'')+text}
 function updChecks(){if(!formCtx)return;const f=$('#frm');if(!f)return;updDyn();
   if(formCtx.type==='pesticide'){pestCalc(f);const b=$('#stdbox');if(!b)return;const pestId=f.elements.itemId.value,pids=selPids();
     if(!pestId||!pids.length){b.innerHTML=pestId?'<p class="mut">作付を選ぶと、使用基準を確認します。</p>':'';return}
@@ -757,7 +787,10 @@ function updChecks(){if(!formCtx)return;const f=$('#frm');if(!f)return;updDyn();
     if(uses.size===1)formCtx.useSel=[...uses.keys()][0];
     const sel=uses.size>1?`<label>登録の使い方（希釈倍数・使用方法・使用時期）</label><select data-use><option value="">（選ぶと回数まで判定します）</option>${[...uses].map(([k,l])=>`<option value="${esc(k)}" ${k===formCtx.useSel?'selected':''}>${esc(l)}</option>`).join('')}</select>`:'';
     const amt={mode:f.elements.mode?f.elements.mode.value:'dil',sprayVol:+f.elements.sprayVol.value||0,rawQty:+f.elements.rawQty.value||0,rawUnit:f.elements.rawUnit.value,rawBasis:f.elements.rawBasis.value};
-    b.innerHTML=sel+pids.map(pid=>chkHtml(pid,pestCheck(pid,pestId,date,dilS===''?'':+dilS,target,formCtx.recId,formCtx.useSel,amt))).join('')
+    const cs=pids.map(pid=>pestCheck(pid,pestId,date,dilS===''?'':+dilS,target,formCtx.recId,formCtx.useSel,amt));
+    const ov={},rg={};cs.forEach(c=>{Object.assign(ov,c.over);for(const k in c.reg)if(!rg[k])rg[k]=c.reg[k]});
+    fHint(f,'dilution',rg.dil?'登録：'+rg.dil:'',ov.dil);fHint(f,'sprayVol',rg.vol?'登録：'+rg.vol:'',ov.vol);fHint(f,'rawQty',rg.amt?'登録：'+rg.amt:'',ov.amt);
+    b.innerHTML=sel+cs.map((c,i)=>chkHtml(pids[i],c)).join('')
       +(pest0&&pest0.famic?`<button type="button" class="sm" data-act="regView" data-id="${pestId}" style="margin:6px 0">この農薬の登録内容を見る</button>`:'')
       +'<p class="fnote">判定は入力の補助です。使用の際は必ずラベルで登録内容を確認してください。</p>';
     const pest=byId('pesticides',pestId),tg=new Set();
@@ -962,7 +995,10 @@ function vPlantings(){
     <div class="card"><div class="mut">${esc([p.varietyNote?'メモ：'+p.varietyNote:'',p.type,p.area!==''&&p.area!=null?'面積 '+p.area+'a':'',p.start?'開始 '+p.start:'',p.harvestPlan?'収穫予定 '+p.harvestPlan:''].filter(Boolean).join('　'))||'　'}</div>
     ${(()=>{const hr=harvestReady(p.id);return hr&&hr.date>today()?`<div class="warn">農薬の使用時期から、収穫できるのは${fmtMD(hr.date)}からです（${esc(hr.name)}）。</div>`:''})()}
     <table><tr><th>収穫量の合計</th><td class="n">${esc(hvs)||'―'}</td></tr>
-    ${Object.keys(pc).map(id=>`<tr><th>農薬：${esc(refLabel('pesticides',byId('pesticides',id)))}</th><td class="n">${pc[id]}回</td></tr>`).join('')}</table></div>`
+    ${Object.keys(pc).map(id=>{const last=recs.filter(r=>r.type==='pesticide'&&r.itemId===id).sort((a,b)=>(b.date||'').localeCompare(a.date||''))[0],o=last?pestEval(last):{},c=o.cnt;
+      let t=pc[id]+'回',bad=false;if(c&&c.lim!=null){let left=c.lim-c.total;(o.ing||[]).forEach(x=>{left=Math.min(left,x.lim-x.nth)});bad=left<0;t+=`（${c.lim}回まで・${left>=0?'あと'+left+'回':'回数超過'}）`}
+      return `<tr><th>農薬：${esc(refLabel('pesticides',byId('pesticides',id)))}</th><td class="n${bad?' ov':''}">${t}</td></tr>`}).join('')}</table>
+    ${Object.keys(pc).length?'<p class="fnote" style="margin:4px 0 0">回数の上限は、成分ごとの総使用回数も含めて最も厳しいもので示します。使い方で上限が違う農薬は、記録で使い方を選ぶと表示します。</p>':''}</div>`
     +addBtns(true)
     +(()=>{const f=forecast(p);if(!f)return '';const t=today(),it=f.items.filter(x=>x.date>=dAdd(t,-30)).slice(0,6);
       return `<h2>作業の目安</h2><p class="mut">${plantYear(f.q)}年の記録から（${esc(alText(f.al))}）。今年まだ記録していない作業を表示します。</p>`+(it.length?it.map(x=>fcRow(x,p,false)).join(''):'<p class="mut">前年の記録にある作業は、すべて記録済みです。</p>')
@@ -1030,11 +1066,12 @@ function vSettings(){const off=db.meta.off||{};
     <h3>使う記録・台帳</h3><p class="mut">使わないものをオフにすると、記録や台帳のボタンが表示されなくなります。記録済みのデータは消えません。</p>
     ${['diary','ship','dry','check'].map(k=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${k==='diary'?'栽培日記<button class="sm" data-act="dlEdit" style="margin-left:auto">ラベルの変更</button>':RT[k].label}${k==='dry'&&!hasRice()?'<span class="mut" style="font-size:13px">（品目に米がないときは表示しません）</span>':''}</label>${k==='diary'&&dlTmp?dlEditHtml():''}`).join('')}
     ${[['stockP','農薬の在庫'],['stockF','肥料等の在庫']].map(([k,l])=>`<label class="sw"><input type="checkbox" data-chg="recOn" data-k="${k}" ${off[k]?'':'checked'}>${l}</label>`).join('')}
+    <h3>ホーム画面に追加</h3>${a2hsHtml()}
     <h3>バージョン情報</h3><div class="card"><table><tr><th>アプリ</th><td>栽培ノート</td></tr><tr><th>版</th><td>${APP_VER}</td></tr>
     <tr><th>農薬データ</th><td>${esc(famicMetaText())}</td></tr></table></div>
     <a href="kantan.html" class="btnlink" style="margin-bottom:8px">かんたんな使い方（家庭菜園）</a><a href="tsukaikata.html" class="btnlink" style="margin-bottom:8px">使い方（GAP対応）</a><a href="privacy.html" class="btnlink">プライバシーポリシー・利用条件</a>`;
 }
-function render(){
+function render(){overMemo.clear();
   $('#app').innerHTML=({home:vHome,records:vRecords,plantings:vPlantings,master:vMaster,data:vData,report:vReport,settings:vSettings}[view])();
   $('#farmHd').textContent=db.meta.farmName||'';headIcons();$('#setBtn').classList.toggle('on',view==='settings');
   $('#nav').innerHTML=NAV.map(n=>`<button class="${view===n[0]?'on':''}" data-act="nav" data-v="${n[0]}">${n[1]}</button>`).join('');
@@ -1366,6 +1403,7 @@ const ACT={
   dlDel:e=>{document.querySelectorAll('[data-dli]').forEach(el=>{dlTmp[+el.dataset.dli].n=el.value.trim()});dlTmp[+e.dataset.i].del=1;render()},
   dlAdd:e=>{document.querySelectorAll('[data-dli]').forEach(el=>{dlTmp[+el.dataset.dli].n=el.value.trim()});const i=dlTmp.findIndex(x=>x.o==='来年へのメモ');dlTmp.splice(i<0?dlTmp.length:i,0,{o:null,n:''});render();setTimeout(()=>{const ins=[...document.querySelectorAll('[data-dli]')].find(x=>!x.value);if(ins)ins.focus()},0)},
   dlSave:()=>dlSave(),dlCancel:()=>{dlTmp=null;render()},
+  a2hs:async()=>{if(a2hsEv){const ev=a2hsEv;ev.prompt();try{await ev.userChoice}catch(e){}a2hsEv=null;render();return}sub.a2hs=!sub.a2hs;render()},
   regAll:e=>{if(!regCtx)return;regCtx.all=!!e.dataset.k;regRender()},
   goOld:()=>{view='data';sub.dpage='old';render();window.scrollTo(0,0)},
   oldNoteOff:async()=>{db.meta.oldNote=thisYear();await save();render()},
@@ -1435,6 +1473,7 @@ document.addEventListener('input',e=>{const el=e.target;if(!el.hasAttribute)retu
   if(formCtx&&el.closest&&el.closest('#frm')){if(e.isTrusted&&el.name==='usedQty')formCtx.qtyTouched=el.value!=='';if(e.isTrusted&&el.name==='mode')formCtx.modeTouched=1;if(e.isTrusted&&el.name==='usedUnit')formCtx.unitTouched=1;updChecks()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&ACT[el.dataset.act])ACT[el.dataset.act](el)});
 document.addEventListener('submit',async e=>{if(e.target.id!=='frm')return;e.preventDefault();const v=collect();if(!v)return;
+  if(formCtx&&(formCtx.type==='pesticide'||formCtx.type==='harvest')&&document.querySelector('#stdbox .std.ng,#phibox .std.ng')&&!confirm('使用基準の確認で警告（赤）があります。登録内容を確かめましたか。\nこのまま保存しますか？'))return;
   const ctx=formCtx;for(const id of (v.photoIds||[])){const p=ctx.newPhotos[id];if(p){try{await photoPut(p)}catch(err){toast('写真の保存に失敗しました')}}}
   ctx.onSave(v,ctx);closeForm();askPersist();await save();render()});
 document.addEventListener('change',async e=>{const el=e.target;
