@@ -103,40 +103,80 @@ const CROP_ITEMS=[
  {name:'大麦',kana:['おおむぎ','二条大麦','六条大麦','ビール麦','はだか麦','裸麦'],alias:['大麦'],subs:['裸麦','はだか麦'],g:[['穀類'],['麦類']]},
  {name:'そば',kana:['蕎麦'],alias:['そば'],g:[['穀類']]},
  {name:'茶',kana:['ちゃ','お茶','煎茶'],alias:['茶'],g:[]},
- {name:'ごま',kana:['胡麻'],alias:['ごま'],g:[]}
+ {name:'ごま',kana:['胡麻'],alias:['ごま'],g:[]},
+ {name:'りんご',kana:['林檎','リンゴ'],alias:['りんご'],g:[['果樹類'],['仁果類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'日本なし',kana:['なし','梨','和梨','日本梨'],alias:['日本なし','なし'],g:[['果樹類'],['仁果類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'西洋なし',kana:['洋なし','洋梨','西洋梨','ラ・フランス','ラフランス'],alias:['西洋なし','なし'],g:[['果樹類'],['仁果類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'もも',kana:['桃'],alias:['もも'],g:[['果樹類'],['核果類'],['もも類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'ネクタリン',kana:['ズバイモモ','油桃'],alias:['ネクタリン'],g:[['果樹類'],['核果類'],['もも類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'すもも',kana:['李','プラム','プルーン'],alias:['すもも'],g:[['果樹類'],['核果類'],['小粒核果類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'うめ',kana:['梅'],alias:['うめ'],g:[['果樹類'],['核果類'],['小粒核果類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'おうとう',kana:['さくらんぼ','桜桃','サクランボ'],alias:['おうとう'],g:[['果樹類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'ぶどう',kana:['葡萄'],alias:['ぶどう'],valias:{'大粒種ぶどう':'大粒種','小粒種ぶどう':'小粒種'},g:[['果樹類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'みかん',kana:['温州みかん','うんしゅうみかん','蜜柑','温州蜜柑'],alias:['みかん','温州みかん'],g:[['果樹類'],['かんきつ']],vq:1,fruit:1},
+ {name:'かんきつ',kana:['柑橘','柑きつ','中晩柑','晩柑'],alias:[],g:[['果樹類'],['かんきつ']],vq:1,fruit:1},
+ {name:'かき',kana:['柿'],alias:['かき'],g:[['果樹類']],r:[['落葉果樹']],vq:1,fruit:1},
+ {name:'くり',kana:['栗'],alias:['くり'],g:[['果樹類']],vq:1,fruit:1}
 ];
 /* 括弧を考慮して読点で分ける */
-function cmSplitTop(s){const out=[];let d=0,cur='';for(const ch of s){if(ch==='('){d++}else if(ch===')'){d--}
+function cmSplitTop(s){const out=[];let d=0,cur='';for(const ch of s){if(ch==='('||ch==='['){d++}else if(ch===')'||ch===']'){d--}
   if((ch==='、'||ch===',')&&d===0){out.push(cur);cur=''}else cur+=ch}if(cur)out.push(cur);return out.map(x=>x.trim()).filter(Boolean)}
 /* 「作物名(区分、ただし、A、Bを除く)」を {base, qual:[区分], excl:[除く作物]} に分解 */
-function cmParse(s){s=(s||'').normalize('NFKC').trim();const i=s.indexOf('(');
-  if(i<0||!s.endsWith(')'))return{base:s,qual:[],excl:[],raw:s};
-  const base=s.slice(0,i).trim(),inner=s.slice(i+1,-1);let qual=[],excl=[];
-  let parts=cmSplitTop(inner),qi=parts.findIndex(p=>/^(ただし|但し)$/.test(p));
-  let exParts=[];
-  if(qi>=0){qual=parts.slice(0,qi);exParts=parts.slice(qi+1)}
-  else if(/を除く$/.test(inner)&&!/^.*を除く.*を除く$/.test('')){exParts=parts}
-  else qual=parts;
-  if(exParts.length){const last=exParts.length-1;exParts[last]=exParts[last].replace(/を除く$/,'');excl=exParts}
-  return{base,qual,excl,raw:s};
+function cmGroups(s){const gs=[];let d=0,st=-1,base=null;
+  for(let i=0;i<s.length;i++){const ch=s[i];
+    if(ch==='('||ch==='['){if(d===0){if(base===null)base=s.slice(0,i).trim();st=i+1}d++}
+    else if(ch===')'||ch===']'){d--;if(d===0&&st>=0){gs.push(s.slice(st,i));st=-1}}}
+  return {base:base===null?s:base,gs,ok:d===0}}
+function cmParse(s){s=(s||'').normalize('NFKC').trim();const g=cmGroups(s);
+  if(!g.gs.length||!g.ok)return{base:s,qual:[],excl:[],raw:s};
+  let qual=[],excl=[];
+  for(const inner of g.gs){let parts=cmSplitTop(inner).map(x=>x.trim()).filter(Boolean),qi=parts.findIndex(p=>/^(ただし|但し)$/.test(p));
+    let exParts=[];
+    if(qi>=0){qual.push(...parts.slice(0,qi));exParts=parts.slice(qi+1)}
+    else if(/を除く$/.test(inner)){exParts=parts}
+    else qual.push(...parts);
+    if(exParts.length){const last=exParts.length-1;exParts[last]=exParts[last].replace(/を除く$/,'');excl.push(...exParts)}}
+  return{base:g.base,qual,excl,raw:s};
 }
-const CM_COND=/秋播|春播|栽培|施設|露地|育苗|苗|本畑|本田|移植|直播|マルチ|水耕|軟化|普通期|早期|晩期/;
+const CM_COND=/秋播|春播|有袋|無袋|休眠期|栽培|施設|露地|育苗|苗|本畑|本田|移植|直播|マルチ|水耕|軟化|普通期|早期|晩期/;
 /* その区分が品目に当てはまるか（栽培条件などは当てはまるとみなし、画面に表示する） */
 function cmQualOk(q,ok){if(!q.length)return !ok||ok.includes('');return q.every(x=>(ok&&ok.includes(x))||CM_COND.test(x))}
 /* 作物名の要素（base＋区分）が品目に当たるか。kind: 'self'（個別作物）| 'group'（作物群）| null */
 function cmHit(item,p){
   if(item.alias.includes(p.base))return 'self';
+  if(item.valias&&item.valias[p.base])return 'self';
+  if(item.vq&&item.variety&&cmKey(p.base)===cmKey(item.variety))return 'self';
   for(const [g,ok] of item.g){if(g===p.base&&cmQualOk(p.qual,ok))return 'group'}
   for(const [g,ok] of (item.r||[])){if(g===p.base&&cmQualOk(p.qual,ok))return 'review'}
   return null}
+/* 果樹の品種による判定。小粒種ぶどう（それ以外は大粒種とみなす） */
+const CM_SMALL_GRAPE=['デラウェア','デラウエア','シラガブドウ','やまぶどう','ヤマブドウ'];
+const cmStrip=t=>cmKey(String(t).replace(/\(.*\)/g,''));
+const cmVarIn=(v,q)=>{const a=cmKey(v),b=cmStrip(q);return !!a&&!!b&&(b===a||b.includes(a)||a.includes(b))};
+const cmIsCategory=q=>/系|倍体|品種|種$|赤なし|青なし|系統|非収穫|台木|葉|伐倒|枯損/.test(q);
 function cmMatch(item,cropName){
   const p=cmParse(cropName);if(/等|作物一般|加害する/.test(p.base))return null;
-  const kind=cmHit(item,p);if(!kind)return null;
-  const note=[];
+  let kind=cmHit(item,p);
+  /* 果樹は、区分（品種名など）が付いていても当てはまる可能性があるものとして扱い、条件として表示する */
+  let qual=p.qual.filter(Boolean);
+  if(!kind&&item.vq){for(const [g,ok] of item.g){if(g===p.base){kind='group';break}}
+    if(!kind)for(const [g] of (item.r||[])){if(g===p.base){kind='review';break}}}
+  if(!kind)return null;
+  const note=[],v=item.vq?item.variety:'';
+  if(item.vq){
+    if(item.valias&&item.valias[p.base]){const big=p.base==='大粒種ぶどう';
+      if(v){const small=CM_SMALL_GRAPE.some(x=>cmVarIn(x,v)||cmVarIn(v,x));if(big===small)return null}
+      else note.push(p.base+'に限る（品種を確認してください）')}
+    const vs=qual.filter(q=>!CM_COND.test(q));
+    if(vs.length){const spec=vs.filter(q=>!cmIsCategory(q));
+      if(v&&spec.length&&!spec.some(q=>cmVarIn(v,q))&&!vs.some(cmIsCategory))return null}
+  }else if(kind==='group'||kind==='review'){/* 野菜など：区分の判定は cmHit で済んでいる */}
   for(const e of p.excl){const ep=cmParse(e);
     if((item.subs||[]).includes(ep.base)){note.push(ep.raw+'を除く');continue}
-    if(cmHit(item,ep))return null}
-  return{kind,qual:p.qual.filter(Boolean),note}}
+    if(cmHit(item,ep))return null;
+    if(item.vq){if(v&&cmVarIn(v,ep.base))return null;
+      if(!v&&!CROP_ITEMS.some(it=>it.alias.includes(ep.base)||it.name===ep.base)&&!CROP_ITEMS.some(it=>it.g.some(x=>x[0]===ep.base)))note.push(ep.raw+'を除く')}}
+  return{kind,qual,note}}
 /* 作付の品目名から対応表の品目を探す。なければ品目名そのものを個別作物として扱う */
 const cmKey=t=>(t||'').normalize('NFKC').replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/\s/g,'');
 function cmItemFor(name){const k=cmKey(name);if(!k)return null;
@@ -174,6 +214,11 @@ const CM_GROUPS=[
  ['茎野菜類',[['野菜類'],['茎野菜類']]],
  ['ふき類',[['野菜類'],['茎野菜類'],['ふき類']]],
  ['食用花',[['野菜類'],['食用花']]],
+ ['果樹類',[['果樹類']]],
+ ['かんきつ',[['果樹類'],['かんきつ']]],
+ ['仁果類',[['果樹類'],['仁果類']]],
+ ['もも類',[['果樹類'],['核果類'],['もも類']]],
+ ['小粒核果類',[['果樹類'],['核果類'],['小粒核果類']]],
  ['穀類',[['穀類']]],
  ['麦類',[['穀類'],['麦類']]],
  ['イネ科雑穀類',[['穀類'],['イネ科雑穀類']]],
@@ -181,9 +226,10 @@ const CM_GROUPS=[
 ];
 const CM_GROUP_NAMES=CM_GROUPS.map(x=>x[0]);
 /* 台帳の品目（名前と、利用者が選んだ作物群）から照合に使う品目を作る */
-function cmItemForCrop(c){const it=cmItemFor(c&&c.name);if(!it||!it.custom||!(c.groups||[]).length)return it;
+function cmItemForCrop(c){const it0=cmItemFor(c&&c.name);if(!it0)return it0;
+  const it=it0.vq&&c.variety?Object.assign({},it0,{variety:String(c.variety).trim()}):it0;if(!it.custom||!(c.groups||[]).length)return it;
   const g=[],seen=new Set();for(const n of c.groups){const e=CM_GROUPS.find(x=>x[0]===n);if(!e)continue;
     for(const x of e[1]){const k=JSON.stringify(x);if(!seen.has(k)){seen.add(k);g.push(x)}}}
   return Object.assign({},it,{g,userGroups:c.groups.slice()})}
 
-if(typeof module!=='undefined')module.exports={CM_GROUPS,cmItemForCrop,CROP_ITEMS,cmParse,cmMatch,cmItemFor,cmRows,cmReview};
+if(typeof module!=='undefined')module.exports={CM_SMALL_GRAPE,CM_GROUPS,cmItemForCrop,CROP_ITEMS,cmParse,cmMatch,cmItemFor,cmRows,cmReview};
