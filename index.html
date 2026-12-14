@@ -167,6 +167,9 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;color:va
 .cfm{background:#fff;border-radius:14px;max-width:520px;width:100%;max-height:85vh;overflow:auto;padding:16px;border-top:6px solid #c62828}
 .cfm h3{margin:0 0 8px;color:#c62828;font-size:18px}.cfmb{background:#fff3f3;border:1px solid #f0c4c4;border-radius:8px;padding:8px 10px;margin:8px 0}.cfmb ul{margin:4px 0 0;padding-left:20px}.cfmb li{color:#a1281f;margin:2px 0}
 @media print{#cfmModal{display:none}}
+.fseg{display:flex;gap:6px;margin:10px 0 8px}.fseg button{flex:1;padding:8px 4px;font-size:13px;line-height:1.3;border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:8px}.fseg button.on{background:var(--g);color:#fff;border-color:var(--g);font-weight:700}
+.fcs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.fcs .chip.on{background:var(--g);color:#fff}.row2{display:flex;gap:6px;margin-top:6px}.row2>*{flex:1;margin:0}
+details.fnd{margin-top:10px}details.fnd summary{font-size:13px;color:var(--mut);cursor:pointer}
 </style>
 </head>
 <body>
@@ -567,7 +570,8 @@ function recItem(r,showP){
 const FAMIC_DIR='data/famic/';
 const FAMIC_NOTE1='本アプリで提供する農薬の情報は、独立行政法人農林水産消費安全技術センター（FAMIC）が公表する『農薬登録情報ダウンロード』から取得したデータを本サイト（soranoiro.net）が複製・加工したものです。提供情報については正確性を期すように努力しておりますが、その正確性、完全性が保証されているものではありません。実際に農薬を使用する際は、必ず製品ラベルにより登録内容をご確認ください。';
 const FAMIC_NOTE2='本情報の利用により直接又は間接的に生じた利用者又はそれ以外の第三者の損害について、独立行政法人農林水産消費安全技術センターはその内容、方法の如何にかかわらず、一切責任を負いません。';
-const famicNotes=()=>`<div class="fnote"><p>${FAMIC_NOTE1}</p><p>${FAMIC_NOTE2}</p></div>`;
+const FAMIC_DL_URL='https://www.acis.famic.go.jp/ddata/';
+const famicNotes=fold=>{const t=`<div class="fnote"><p>${esc(FAMIC_NOTE1).replace('『農薬登録情報ダウンロード』',`『<a href="${FAMIC_DL_URL}" target="_blank" rel="noopener">農薬登録情報ダウンロード</a>』`)}</p><p>${FAMIC_NOTE2}</p></div>`;return fold?`<details class="fnd"><summary>農薬の情報の出典と注意</summary>${t}</details>`:t};
 let famicIdx=null,famicIdxP=null;
 let famicMeta=null,famicMetaP=null;
 function famicMetaText(){if(famicMeta)return famicMeta.ng?'確認できません（通信できないとき）':`${famicMeta.asOf}時点のデータ（${famicMeta.registrations}剤）`;
@@ -579,9 +583,36 @@ function famicIndex(){if(famicIdx)return Promise.resolve(famicIdx);
   return famicIdxP}
 async function famicReg(no){const r=await fetch(FAMIC_DIR+'r/'+no+'.json',{cache:'no-cache'});if(r.status===404)return null;if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}
 const famicFail='登録情報を読み込めませんでした。公開アドレス（https://…）で開き、通信できる状態で試してください。';
-function famicBox(){return `<div class="fsearch"><label>登録情報から探す（農薬名・登録番号）</label>
-  <input type="search" data-fq autocomplete="off" placeholder="例：ダコニール、21220"><div class="fres" id="fres"></div><div id="fsel">${famicSel()}</div>
-  ${famicNotes()}</div>`}
+function famicBox(){const cs=[],seen=new Set();live('crops').forEach(c=>{const k=c.name+'|'+(c.variety||'');if(!seen.has(k)){seen.add(k);cs.push(c)}});
+  return `<div class="fsearch"><div class="fseg" role="tablist"><button type="button" class="on" data-act="fmode" data-m="name" role="tab">農薬名・登録番号から探す</button><button type="button" data-act="fmode" data-m="crop" role="tab">作物名から探す</button></div>
+  <div class="fpanel" data-fp="name"><input type="search" data-fq autocomplete="off" placeholder="例：ダコニール、21220" aria-label="農薬名・登録番号"><div class="fres" id="fres"></div></div>
+  <div class="fpanel" data-fp="crop" hidden>
+    ${cs.length?`<div class="fcs">${cs.map(c=>`<button type="button" class="chip" data-act="fcrop" data-id="${c.id}">${esc(c.name)}${c.variety?'（'+esc(c.variety)+'）':''}</button>`).join('')}</div>`:''}
+    <input type="search" data-fc autocomplete="off" placeholder="作物名（例：トマト、はくさい）" aria-label="作物名">
+    <div class="row2"><select data-ft aria-label="用途"><option value="">用途：すべて</option>${['殺虫剤','殺菌剤','殺虫殺菌剤','除草剤','植物成長調整剤','その他'].map(x=>`<option>${x}</option>`).join('')}</select>
+    <input type="search" data-fn autocomplete="off" placeholder="農薬名で絞り込み" aria-label="農薬名で絞り込み"></div>
+    <div class="fres" id="fcres"></div></div>
+  <div id="fsel">${famicSel()}</div>
+  ${famicNotes(1)}</div>`}
+let famicCrops=null,famicCropsP=null,fcTimer;
+function famicCropData(){if(famicCrops)return Promise.resolve(famicCrops);
+  if(!famicCropsP)famicCropsP=fetch(FAMIC_DIR+'crops.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()}).then(j=>{famicCrops=j;return j}).catch(e=>{famicCropsP=null;throw e});
+  return famicCropsP}
+/* 作物名から、その作物に使える登録（作物群の登録を含む）を探す */
+function famicCropSearch(){const box=$('#fcres');if(!box)return;const inp=$('[data-fc]'),name=(inp&&inp.value||'').trim();
+  if(!name){box.innerHTML='';return}
+  const crop=formCtx&&formCtx.fcCrop&&formCtx.fcCrop.name===name?formCtx.fcCrop:{name},it=cmItemForCrop(crop);
+  const ft=($('[data-ft]')||{}).value||'',fn=cmKey(($('[data-fn]')||{}).value||'');
+  box.innerHTML='<p class="mut">探しています…</p>';
+  Promise.all([famicIndex(),famicCropData()]).then(([j,cj])=>{if(($('[data-fc]')||{}).value.trim()!==name)return;
+    const hit=new Map();
+    for(const [c,regs] of cj.c){const m=cmMatch(it,c);if(!m||m.kind==='review')continue;for(const no of regs){if(!hit.has(no))hit.set(no,[]);const a=hit.get(no);if(a.length<3&&!a.includes(c))a.push(c)}}
+    let list=j.items.filter(x=>hit.has(x[0])&&(!ft||x[3]===ft)&&(!fn||x.key.includes(fn)));
+    list.sort((a,b)=>a[1].localeCompare(b[1],'ja'));const n=list.length;list=list.slice(0,60);
+    box.innerHTML=(it.custom&&!(it.g||[]).length?'<p class="mut">対応表にない作物名のため、登録上の作物名が同じものだけを探しています。</p>':'')
+      +(n?`<p class="mut">${n}件${n>60?'（60件まで表示。用途や農薬名で絞り込んでください）':''}</p>`+list.map(x=>`<button type="button" class="item" data-act="fpick" data-no="${x[0]}"><div class="t">${esc(x[1])}</div><div class="s">登録番号${x[0]}　${esc(x[3])}　登録上の作物名：${esc(hit.get(x[0]).map(c=>c.length>22?c.slice(0,21)+'…':c).join('、'))}${hit.get(x[0]).length>=3?' など':''}</div></button>`).join('')
+        :'<p class="mut">見つかりません。作物名の書き方を変えるか、台帳の品目で作物群を選んでください。</p>')})
+   .catch(()=>{box.innerHTML=`<div class="warn">${famicFail}</div>`})}
 function famicSel(){const d=formCtx&&formCtx.famic;if(!d)return '';
   return `<div class="okmsg">登録情報：${esc(d.name)}（登録番号${d.regNo}、${esc(d.asOf)}反映）<br>${esc(d.ing.map(x=>x[0]+' '+x[2]).join('、'))}
     <br><span class="row" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="sm" data-act="regViewF">登録内容を見る</button><button type="button" class="sm" data-act="fcheck">登録内容更新の確認</button></span><span id="fchk"></span></div>`}
@@ -628,7 +659,7 @@ const ingTotals=pest=>!pest?[]:pest.famic?pest.famic.ing.map(x=>x[1]||x[0]):(pes
 function pestCheck(pid,pestId,date,dil,target,exceptId,use,amt){
   const p=byId('plantings',pid),pest=byId('pesticides',pestId),out={warn:[],info:[],crops:'',over:{},reg:{}};
   if(!p||!pest)return out;
-  if(!pest.famic){out.info.push('この農薬は登録情報と結びついていないため、使用基準を確認できません。台帳の農薬で「登録情報から探す」を使うと確認できます。');return out}
+  if(!pest.famic){out.info.push('この農薬は登録情報と結びついていないため、使用基準を確認できません。台帳の農薬で「農薬名・登録番号から探す」を使うと確認できます。');return out}
   const it=plantingItem(p),rows=pestRows(pest,p)||[],rv=it?cmReview(it,pest.famic.rows||[]):[];
   const rvNames=[...new Set(rv.map(x=>x.r.crop))].slice(0,3).join('、');
   if(!rows.length&&rv.length){out.warn.push(`改訂前の作物群名（${rvNames}）での登録があります。「${it.name}」が対象かどうかは今の通知に定めがないため判定していません。ラベルの記載と、登録を持つメーカーに確認してください。`);return out}
@@ -1076,7 +1107,7 @@ function vData(){
   if(pg==='drive'){if(!(typeof Drive!=='undefined')&&!drvErr)loadDrive().then(render,e=>{drvErr='Googleに接続できません。通信できる状態で開き直してください。';render()});return vDrive()}
   if(pg==='old')return vOld();
   if(pg==='famic')return back+`<h2>農薬の登録情報</h2>`+im+`
-    <p>農薬の照合状況　<span class="mk y" style="margin:0">✔：${live('pesticides').filter(x=>x.famic).length}件</span>　<span class="mk n" style="margin:0">✘：${live('pesticides').filter(x=>!x.famic).length}件</span></p><p class="mut">✘の農薬は、台帳で「登録情報から探す」を使うと照合できます。</p>
+    <p>農薬の照合状況　<span class="mk y" style="margin:0">✔：${live('pesticides').filter(x=>x.famic).length}件</span>　<span class="mk n" style="margin:0">✘：${live('pesticides').filter(x=>!x.famic).length}件</span></p><p class="mut">✘の農薬は、台帳で「農薬名・登録番号から探す」か「作物名から探す」を使うと照合できます。</p>
     <button data-act="checkAll" style="width:100%">台帳の農薬を最新の登録情報で確認する</button>${famicNotes()}`;
   const mode={idb:'この端末のブラウザ内',ls:'この端末のブラウザ内（簡易）',mem:'保存されません（この画面を閉じると消えます）'}[storeMode];
   const proto=location.protocol==='https:'||location.hostname==='localhost'?'':`<div class="warn">このページは端末内のファイルとして開かれています（${esc(location.protocol)}）。この開き方では、データが保存されなかったり、開くたびに別のデータになったりすることがあります。公開アドレス（https://…）から開いてください。</div>`;
@@ -1466,10 +1497,12 @@ const ACT={
   newMaster:()=>{const k=sub.master;openForm({title:MASTERS[k].label+'を追加',defs:MASTERS[k].defs,values:{},onSave:(v,c)=>{if(c.famic)v.famic=c.famic;upsert(k,v)}})},
   editMaster:e=>{const k=sub.master,x=byId(k,e.dataset.id);openForm({title:MASTERS[k].label+'の修正',defs:MASTERS[k].defs,values:x,onSave:(v,c)=>{if(c.famic)v.famic=c.famic;upsert(k,Object.assign({},x,v))},onDelete:()=>removeItem(k,x.id)})},
   closeForm:e=>{if(formDirty()&&e.dataset.sure!=='1'){backWarn();return}closeForm()},
-  fpick:async e=>{const ctx=formCtx,no=e.dataset.no;$('#fres').innerHTML='<p class="mut">読み込み中…</p>';
+  fmode:e=>{const m=e.dataset.m;document.querySelectorAll('.fseg button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));document.querySelectorAll('.fpanel').forEach(p=>p.hidden=p.dataset.fp!==m);const i=document.querySelector(m==='name'?'[data-fq]':'[data-fc]');if(i)i.focus()},
+  fcrop:e=>{const c=byId('crops',e.dataset.id);if(!c||!formCtx)return;formCtx.fcCrop=c;const i=$('[data-fc]');if(i)i.value=c.name;document.querySelectorAll('.fcs .chip').forEach(b=>b.classList.toggle('on',b===e));famicCropSearch()},
+  fpick:async e=>{const ctx=formCtx,no=e.dataset.no;const rb=e.closest('.fres');(rb||$('#fres')).innerHTML='<p class="mut">読み込み中…</p>';
     try{const d=await famicReg(no);if(formCtx!==ctx)return;if(!d){$('#fres').innerHTML='<p class="mut">この登録番号の情報がありません。</p>';return}
       ctx.famic=d;const f=$('#frm');f.elements.name.value=d.name;f.elements.regNo.value=d.regNo;f.elements.ingredient.value=d.ing.map(x=>x[0]).join('、');
-      $('#fres').innerHTML='';const q=document.querySelector('[data-fq]');if(q)q.value='';$('#fsel').innerHTML=famicSel()}
+      $('#fres').innerHTML='';const fc=$('#fcres');if(fc)fc.innerHTML='';const q=document.querySelector('[data-fq]');if(q)q.value='';$('#fsel').innerHTML=famicSel();const fs=$('#fsel');if(fs)fs.scrollIntoView({block:'nearest'})}
     catch(err){$('#fres').innerHTML=`<div class="warn">${famicFail}</div>`}},
   fcheck:async e=>{const ctx=formCtx,out=$('#fchk');out.textContent='　確認中…';
     try{const d=await famicReg(ctx.famic.regNo);if(formCtx!==ctx)return;
@@ -1506,6 +1539,7 @@ const ACT={
 document.addEventListener('input',e=>{const el=e.target;if(!el.hasAttribute)return;
   if(el.hasAttribute('data-pkq')&&formCtx){formCtx.pkQ=el.value.trim();pkRender();return}
   if(el.hasAttribute('data-fq')){clearTimeout(fqTimer);const q=el.value;fqTimer=setTimeout(()=>famicSearch(q),200);return}
+  if(el.hasAttribute('data-fc')||el.hasAttribute('data-fn')||el.hasAttribute('data-ft')){if(el.hasAttribute('data-fc')&&formCtx){formCtx.fcCrop=null;document.querySelectorAll('.fcs .chip').forEach(b=>b.classList.remove('on'))}clearTimeout(fcTimer);fcTimer=setTimeout(famicCropSearch,250);return}
   if(el.hasAttribute('data-use')&&formCtx){formCtx.useSel=el.value;updChecks();return}
   if(formCtx&&el.closest&&el.closest('#frm')){if(e.isTrusted&&el.name==='usedQty')formCtx.qtyTouched=el.value!=='';if(e.isTrusted&&el.name==='mode')formCtx.modeTouched=1;if(e.isTrusted&&el.name==='usedUnit')formCtx.unitTouched=1;updChecks()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(el&&ACT[el.dataset.act])ACT[el.dataset.act](el)});

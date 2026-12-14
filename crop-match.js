@@ -63,8 +63,10 @@ const CROP_ITEMS=[
  {name:'サラダ菜',kana:['サラダな'],alias:['サラダ菜'],g:[['野菜類'],['葉菜類'],['レタス類'],['非結球レタス']]},
  {name:'メキャベツ',kana:['芽キャベツ','めキャベツ','子持甘藍','こもちかんらん'],alias:['メキャベツ'],g:[['野菜類'],['葉菜類'],['結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
  {name:'なばな類',kana:['なばな','菜の花','菜花','なのはな'],alias:['なばな類','なばな'],g:[['野菜類'],['葉菜類'],['非結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
- {name:'たかな',kana:['高菜'],alias:['たかな'],g:[['野菜類'],['葉菜類'],['非結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
+ {name:'たかな',kana:['高菜','かつおな','かつお菜','せいさい','山形青菜','三池たかな'],alias:['たかな'],g:[['野菜類'],['葉菜類'],['非結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
  {name:'のざわな',kana:['野沢菜'],alias:['のざわな'],g:[['野菜類'],['葉菜類'],['非結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
+ {name:'わさびな',kana:['わさび菜','ワサビナ'],alias:['わさびな'],g:[['野菜類'],['葉菜類'],['非結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
+ {name:'からしな',kana:['芥子菜','黄からしな','葉からしな','やましおな','レッドアジアンマスタード','グリーンマスタード','セリフォン'],alias:['からしな'],g:[['野菜類'],['葉菜類'],['非結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
  {name:'タアサイ',kana:['ターサイ','如月菜'],alias:['タアサイ'],g:[['野菜類'],['葉菜類'],['非結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
  {name:'ケール',kana:['はごろもかんらん'],alias:['ケール'],g:[['野菜類'],['葉菜類'],['非結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
  {name:'ルッコラ',kana:['ロケット','ルッコラ'],alias:['ルッコラ'],g:[['野菜類'],['葉菜類'],['非結球あぶらな科葉菜類']],r:[['あぶらな科野菜',['']]]},
@@ -130,7 +132,8 @@ function cmGroups(s){const gs=[];let d=0,st=-1,base=null;
 function cmParse(s){s=(s||'').normalize('NFKC').trim();const g=cmGroups(s);
   if(!g.gs.length||!g.ok)return{base:s,qual:[],excl:[],raw:s};
   let qual=[],excl=[];
-  for(const inner of g.gs){let parts=cmSplitTop(inner).map(x=>x.trim()).filter(Boolean),qi=parts.findIndex(p=>/^(ただし|但し)$/.test(p));
+  for(const inner of g.gs){if(/を除く[^、]*品種$/.test(inner)&&!/ただし/.test(inner)){qual.push(inner.trim());continue}
+    let parts=cmSplitTop(inner).map(x=>x.trim()).filter(Boolean),qi=parts.findIndex(p=>/^(ただし|但し)$/.test(p));
     let exParts=[];
     if(qi>=0){qual.push(...parts.slice(0,qi));exParts=parts.slice(qi+1)}
     else if(/を除く$/.test(inner)){exParts=parts}
@@ -153,6 +156,17 @@ function cmHit(item,p){
 const CM_SMALL_GRAPE=['デラウェア','デラウエア','シラガブドウ','やまぶどう','ヤマブドウ'];
 const cmStrip=t=>cmKey(String(t).replace(/\(.*\)/g,''));
 const cmVarIn=(v,q)=>{const a=cmKey(v),b=cmStrip(q);return !!a&&!!b&&(b===a||b.includes(a)||a.includes(b))};
+/* ぶどうの主な品種と品種群（登録の「巨峰系4倍体品種」などの判定に使う）。ここにない品種は、品種群の指定を条件として表示する */
+const CM_GRAPE_CAT={
+ '巨峰系4倍体':['巨峰','ピオーネ','藤稔','安芸クイーン','高妻','翠峰','サニールージュ','クイーンニーナ','ゴルビー','高尾','ハニービーナス','紅伊豆','伊豆錦','ブラックビート','シナノスマイル','ルビーロマン'],
+ '3倍体':['ナガノパープル','キングデラ','ハニーシードレス','BKシードレス','サマーブラック','ポンタ'],
+ '2倍体欧州系':['シャインマスカット','マスカット・オブ・アレキサンドリア','ロザリオビアンコ','甲斐路','瀬戸ジャイアンツ','ヒロハンブルグ','オリエンタルスター','イタリア','ルビーオクヤマ'],
+ '2倍体米国系':['キャンベルアーリー','ヒムロッドシードレス','スチューベン','アーリースチューベン','ナイアガラ','ポートランド']};
+function cmGrapeCatOf(v){const k=cmKey(v);for(const c in CM_GRAPE_CAT)if(CM_GRAPE_CAT[c].some(x=>cmKey(x)===k))return c;return null}
+/* 品種群の指定（例：サニールージュを除く巨峰系4倍体品種）と品種名を比べる。'ok' 'ng' 不明は null */
+function cmGrapeJudge(v,q){const m=String(q).normalize('NFKC').match(/^(?:(.*)を除く)?(巨峰系4倍体|3倍体|2倍体欧州系|2倍体米国系)品種$/);if(!m)return null;
+  const vc=cmGrapeCatOf(v);if(!vc)return null;
+  if(vc!==m[2])return 'ng';if(m[1]&&m[1].split('、').some(x=>cmKey(x)===cmKey(v)))return 'ng';return 'ok'}
 const cmIsCategory=q=>/系|倍体|品種|種$|赤なし|青なし|系統|非収穫|台木|葉|伐倒|枯損/.test(q);
 function cmMatch(item,cropName){
   const p=cmParse(cropName);if(/等|作物一般|加害する/.test(p.base))return null;
@@ -168,6 +182,8 @@ function cmMatch(item,cropName){
       if(v){const small=CM_SMALL_GRAPE.some(x=>cmVarIn(x,v)||cmVarIn(v,x));if(big===small)return null}
       else note.push(p.base+'に限る（品種を確認してください）')}
     const vs=qual.filter(q=>!CM_COND.test(q));
+    if(v&&item.name==='ぶどう'){const js=vs.map(q=>cmGrapeJudge(v,q));if(js.length&&js.every(j=>j==='ng'))return null;
+      if(js.some(j=>j==='ok')&&!vs.some((q,i)=>js[i]===null&&!cmIsCategory(q)&&cmVarIn(v,q)))qual=qual.filter((q,i)=>!(vs.includes(q)&&js[vs.indexOf(q)]==='ng'))}
     if(vs.length){const spec=vs.filter(q=>!cmIsCategory(q));
       if(v&&spec.length&&!spec.some(q=>cmVarIn(v,q))&&!vs.some(cmIsCategory))return null}
   }else if(kind==='group'||kind==='review'){/* 野菜など：区分の判定は cmHit で済んでいる */}
@@ -232,4 +248,4 @@ function cmItemForCrop(c){const it0=cmItemFor(c&&c.name);if(!it0)return it0;
     for(const x of e[1]){const k=JSON.stringify(x);if(!seen.has(k)){seen.add(k);g.push(x)}}}
   return Object.assign({},it,{g,userGroups:c.groups.slice()})}
 
-if(typeof module!=='undefined')module.exports={CM_SMALL_GRAPE,CM_GROUPS,cmItemForCrop,CROP_ITEMS,cmParse,cmMatch,cmItemFor,cmRows,cmReview};
+if(typeof module!=='undefined')module.exports={CM_GRAPE_CAT,cmGrapeJudge,CM_SMALL_GRAPE,CM_GROUPS,cmItemForCrop,CROP_ITEMS,cmParse,cmMatch,cmItemFor,cmRows,cmReview};

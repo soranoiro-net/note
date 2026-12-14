@@ -7,6 +7,7 @@
 出力:
   data/famic/meta.json        反映日・件数・出典
   data/famic/index.json       登録の一覧（検索用）
+  data/famic/crops.json       作物名ごとの登録番号（作物名から探すときに使う）
   data/famic/r/<登録番号>.json  登録ごとの適用内容
 
 文字はNFKC正規化（半角カナを全角に、「㍑」を「リットル」に）する。
@@ -104,6 +105,14 @@ def main():
     meta = {'source': '独立行政法人農林水産消費安全技術センター（FAMIC）「農薬登録情報ダウンロード」',
             'asOf': asof, 'converted': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ'),
             'registrations': len(idx), 'applicationRows': len(rows_by['_'])}
+    by_crop = {}
+    for no, d in per.items():
+        for k in d:
+            c = k[0]
+            if c:
+                by_crop.setdefault(c, set()).add(no)
+    with open(os.path.join(out, 'crops.json'), 'w', encoding='utf-8') as fo:
+        json.dump({'asOf': asof, 'c': [[c, sorted(v)] for c, v in sorted(by_crop.items())]}, fo, ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(out, 'index.json'), 'w', encoding='utf-8') as fo:
         json.dump({'asOf': asof, 'items': idx}, fo, ensure_ascii=False, separators=(',', ':'))
     with open(os.path.join(out, 'meta.json'), 'w', encoding='utf-8') as fo:
